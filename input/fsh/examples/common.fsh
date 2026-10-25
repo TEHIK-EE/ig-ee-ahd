@@ -13,6 +13,35 @@ Title: "MPI patient example"
   * given = "Pauliine"
   * family = "Jänes"
 
+Instance: AHDPatientForTrusteeExample
+InstanceOf: AHDPatientForTrustee
+Usage: #example
+Description: "Example instance of the patient data for the trustee to query."
+Title: "Patient example for the trustee"
+
+
+* identifier[0]
+  * system = "https://fhir.ee/sid/pid/est/ni"
+  * value = "49406240016"
+* name
+  * use = #official
+  * given = "Pauliine"
+  * family = "Jänes"
+
+Instance: AHDWitnessFromMPI
+InstanceOf: EEMPIPatientVerified
+Usage: #example
+Description: "Example instance of the patient from master patient index assigned as a witness."
+Title: "MPI witness example"
+* id = "404"
+* active = true
+* identifier[0]
+  * system = "https://fhir.ee/sid/pid/est/ni"
+  * value = "39603161414"
+* name[official]
+  * use = #official
+  * given = "Kristjan"
+  * family = "Jõeorg"
 
  
 
