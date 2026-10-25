@@ -31,3 +31,6 @@ Description: "Patient data that assigned trustee can query. Although the general
 * address 0..0
 * photo 0..0
 * communication 0..0
+* deceased[x] 0..0
+* link 0..0
+* active 0..0
