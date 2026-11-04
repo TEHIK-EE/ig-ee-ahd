@@ -1,7 +1,7 @@
 Extension: AHDSignatureDeadline
 Id: ahd-signature-deadline
 Title: "Signature deadline"
-Description: "If AHD is completed before the consulatation by the practitioner (filling the AHD and consulatation are two separate instances) then after the conuslation, the patient must sign the document within 30 days. This element shows automatically calculated timestamp of the deadline for the signature (positive consultation result date + 30 days)"
+Description: "If the AHD is prepared prior to the counseling by the practitioner (note that preparing the AHD and the counseling are two separate events), the patient must sign the document within 30 days following the counseling. This element contains the automatically calculated signature deadline: the date of the positive counseling result plus 30 days."
 * ^url = "https://fhir.ee/ahd/StructureDefinition/ahd-signature-deadline"
 * ^status = #draft
 * ^version = "1.0.0"
