@@ -43,7 +43,7 @@ Search parameters:
 | `_page` | `0..1` | One-based page number. |
 | `_summary` | `0..1` | `true` or `false`. `true` omits answers and tags the result `SUBSETTED`. |
 | `_sort` | `0..1` | `_lastUpdated` (alias `date`) and `_id`; comma-separated keys are supported and `-` selects descending order. |
-| `_revinclude` | `0..1` | Supported value: `Provenance:target`; includes the PET signature metadata when available. |
+| `_revinclude` | `0..1` | Supported value: `Provenance:target`; adds the signature of each returned PET's latest signed version. |
 
 QuestionnaireResponse does not support filtering by `_lastUpdated`; that field is available only as a sort key. `_profile` is not supported here; it is accepted by the Observation and RelatedPerson searches.
 
@@ -136,7 +136,7 @@ Search parameters:
 
 | Parameter | Cardinality | Description |
 | --- | --- | --- |
-| `target` | `0..1` | Signed `QuestionnaireResponse/{id}` or `RelatedPerson/{id}`. Chained RelatedPerson identifier, patient and active parameters are supported for trusted-person searches. |
+| `target` | `0..1` | Signed `QuestionnaireResponse/{id}` or `RelatedPerson/{id}`. Chained RelatedPerson identifier, patient and active parameters are supported for trusted-person searches. For a PET only the signature of its latest signed version is returned. |
 | `_id` | `0..1` | Provenance logical id; required when `target` is absent. |
 | `_include` | `0..*` | `Provenance:entity:Binary` for either target type and `Provenance:target:RelatedPerson` for trusted-person searches. |
 
@@ -200,19 +200,40 @@ Accept: application/fhir+json
   "resourceType": "Bundle",
   "type": "searchset",
   "total": 1,
-  "entry": [{
-    "fullUrl": "https://example.test/ahd/fhir/QuestionnaireResponse/ahd123",
-    "resource": {
-      "resourceType": "QuestionnaireResponse",
-      "id": "ahd123",
-      "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-content"] },
-      "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
-      "status": "completed",
-      "subject": { "reference": "Patient/123" },
-      "author": { "reference": "Patient/123" },
-      "language": "et"
+  "entry": [
+    {
+      "fullUrl": "https://example.test/ahd/fhir/QuestionnaireResponse/ahd123",
+      "resource": {
+        "resourceType": "QuestionnaireResponse",
+        "id": "ahd123",
+        "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-content"] },
+        "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
+        "status": "completed",
+        "subject": { "reference": "Patient/123" },
+        "author": { "reference": "Patient/123" },
+        "language": "et"
+      },
+      "search": { "mode": "match" }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "ahd456",
+        "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-signature-provenance"] },
+        "target": [{ "reference": "QuestionnaireResponse/ahd123/_history/2" }],
+        "occurredDateTime": "2026-08-31T10:05:00Z",
+        "patient": { "reference": "Patient/123" },
+        "agent": [{
+          "role": [{ "coding": [{
+            "system": "http://terminology.hl7.org/CodeSystem/extra-security-role-type",
+            "code": "datasubject"
+          }] }],
+          "who": { "reference": "Patient/123" }
+        }]
+      },
+      "search": { "mode": "include" }
     }
-  }]
+  ]
 }
 ```
 
@@ -539,30 +560,50 @@ Accept: application/fhir+json
   "resourceType": "Bundle",
   "type": "searchset",
   "total": 1,
-  "entry": [{
-    "resource": {
-      "resourceType": "RelatedPerson",
-      "id": "ahd900",
-      "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-trustee"] },
-      "extension": [
-        {
-          "url": "https://fhir.ee/ahd/StructureDefinition/ahd-questionnaire-response-reference",
-          "valueReference": { "reference": "QuestionnaireResponse/ahd123" }
-        },
-        {
-          "url": "https://fhir.ee/ahd/StructureDefinition/ahd-trustee-status",
-          "valueCode": "completed"
-        }
-      ],
-      "identifier": [{ "system": "https://fhir.ee/sid/pid/est/ni", "value": "49002010965" }],
-      "active": true,
-      "patient": { "reference": "Patient/123" },
-      "relationship": [{
-        "coding": [{ "system": "https://fhir.ee/CodeSystem/olemi-seos", "code": "CON" }]
-      }]
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "RelatedPerson",
+        "id": "ahd900",
+        "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-trustee"] },
+        "extension": [
+          {
+            "url": "https://fhir.ee/ahd/StructureDefinition/ahd-questionnaire-response-reference",
+            "valueReference": { "reference": "QuestionnaireResponse/ahd123" }
+          },
+          {
+            "url": "https://fhir.ee/ahd/StructureDefinition/ahd-trustee-status",
+            "valueCode": "completed"
+          }
+        ],
+        "identifier": [{ "system": "https://fhir.ee/sid/pid/est/ni", "value": "49002010965" }],
+        "active": true,
+        "patient": { "reference": "Patient/123" },
+        "relationship": [{
+          "coding": [{ "system": "https://fhir.ee/CodeSystem/olemi-seos", "code": "CON" }]
+        }]
+      },
+      "search": { "mode": "match" }
     },
-    "search": { "mode": "match" }
-  }]
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "ahd901",
+        "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-trustee-signature-provenance"] },
+        "target": [{ "reference": "RelatedPerson/ahd900/_history/1" }],
+        "occurredDateTime": "2026-08-31T10:05:00Z",
+        "patient": { "reference": "Patient/123" },
+        "agent": [{
+          "role": [{ "coding": [{
+            "system": "http://terminology.hl7.org/CodeSystem/extra-security-role-type",
+            "code": "datasubject"
+          }] }],
+          "who": { "reference": "RelatedPerson/ahd900" }
+        }]
+      },
+      "search": { "mode": "include" }
+    }
+  ]
 }
 ```
 
@@ -591,7 +632,7 @@ Accept: application/fhir+json
         "resourceType": "Provenance",
         "id": "ahd901",
         "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-trustee-signature-provenance"] },
-        "target": [{ "reference": "RelatedPerson/ahd900" }],
+        "target": [{ "reference": "RelatedPerson/ahd900/_history/1" }],
         "occurredDateTime": "2026-08-31T10:05:00Z",
         "patient": { "reference": "Patient/123" },
         "agent": [{
