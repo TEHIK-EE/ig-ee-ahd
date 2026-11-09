@@ -124,6 +124,33 @@ Search parameters:
 
 The rules of `_profile` are the same as in the [Observation search](#observation-counselling-decision). Through the FIS gateway a RelatedPerson search without `_profile` does not fail: another service answers it with an empty Bundle, which looks as if the patient had no trusted persons.
 
+### Patient (PET patient)
+
+Profile: [AHD patient for trustee](StructureDefinition-ahd-patient-for-trustee.html)
+
+| Method and path | Description | Main business rules |
+| --- | --- | --- |
+| `GET /Patient?_id={id}` | Search the patient of a PET by the MPI Patient id (UC-AHD-091). | The caller must be the patient, a trusted person of the patient or a healthcare worker entitled to read the PET, and the patient must have a PET that is not deleted. A refusal is an `OperationOutcome`, not an empty Bundle. |
+| `GET /Patient/{id}` | The same patient as a read. | The same rules. Available only when the service is called directly, see below. |
+
+Search parameters:
+
+| Parameter | Cardinality | Description |
+| --- | --- | --- |
+| `_id` | `1..1` | MPI Patient id; exactly one value. |
+| `_profile` | `0..1` | Profile URL without a version: `https://fhir.ee/ahd/StructureDefinition/ahd-patient-for-trustee`. With this profile the result is the same as without the parameter; any other profile returns an empty result. |
+| `_count` | `0..1` | Page size. `_count=0` returns only the total. |
+| `_page` | `0..1` | One-based page number. |
+
+The result is a searchset Bundle with `total` 1 and the Patient as its one entry. The Patient carries only its id, version and update time, the Estonian personal code, the foreign national identifiers and the name from the MPI record.
+
+Through the FIS gateway use the search and send `_profile`: FIS routes a Patient search to PET by the profile, while it routes a read by the id to MPI. The rules of `_profile` are the same as in the [Observation search](#observation-counselling-decision).
+
+```http
+GET /ahd/fhir/Patient?_id=123&_profile=https://fhir.ee/ahd/StructureDefinition/ahd-patient-for-trustee HTTP/1.1
+Accept: application/fhir+json
+```
+
 ### Provenance (signature metadata)
 
 Profiles: [Trusted-person signature Provenance](StructureDefinition-ahd-trustee-signature-provenance.html) and [PET signature Provenance](StructureDefinition-ahd-signature-provenance.html)
@@ -140,7 +167,7 @@ Search parameters:
 | `_id` | `0..1` | Provenance logical id; required when `target` is absent. |
 | `_include` | `0..*` | `Provenance:entity:Binary` for either target type and `Provenance:target:RelatedPerson` for trusted-person searches. |
 
-`Patient` appears in the CapabilityStatement only to resolve chained `patient.identifier` searches. PET does not expose Patient resource interactions.
+PET exposes no other Patient interaction. The `identifier` search parameter of Patient in the CapabilityStatement exists only to resolve chained `patient.identifier` searches of the other resources.
 
 ## Digital signing stage
 
@@ -181,6 +208,7 @@ that share a FHIR shape intentionally reuse the same example.
 | Task accept and reject | [Search and accept a trusted-person invitation](#search-and-accept-a-trusted-person-invitation); reject has no input and returns `task` and `trustedPerson` references. |
 | RelatedPerson read and search | The [paper-confirmation](#confirm-a-paper-signed-trusted-person) RelatedPerson shape is returned directly or inside a searchset Bundle. |
 | RelatedPerson paper confirmation | [Confirm a paper-signed trusted person](#confirm-a-paper-signed-trusted-person), returning `relatedPerson` and `provenance` references. |
+| Patient search and read | A searchset Bundle with the Patient as its one entry; the read returns the same Patient directly. |
 | Provenance search and includes | A searchset Bundle contains matching Provenance entries; requested Binary or RelatedPerson includes use search mode `include`. |
 | All validation and business-rule failures | [OperationOutcome](#errors), interpreted together with the HTTP status. |
 
