@@ -1,8 +1,8 @@
 # PET FHIR API
 
-This page describes the public FHIR R5 contract of the PET (patient's end-of-life directive) service. It is derived from the current PET `CapabilityStatement` and the operation definitions maintained by the service. The runtime `GET /ahd/fhir/metadata` response remains the authoritative list of capabilities deployed in a particular environment.
+This page describes the public FHIR R5 contract of the PET (patient's end-of-life directive) service. The runtime `GET /ahd/fhir/metadata` response is authoritative for a deployed environment.
 
-## Base URL and media type
+## Base URL and headers
 
 The FHIR endpoint is available below the service context path:
 
@@ -10,7 +10,53 @@ The FHIR endpoint is available below the service context path:
 https://{environment-host}/ahd/fhir
 ```
 
-Requests and responses use `application/fhir+json`. Calls are protected by the upTIS security layer and must carry the authorization and X-Road tracing headers required by the environment. Bundle transaction and batch interactions are not supported.
+Requests and responses use `application/fhir+json`. Bundle transaction and batch interactions are not supported.
+
+<!-- DECISION(xroad): the service itself does not require X-Road tracing headers. If the requirement is dropped, delete the next sentence; nothing else on the page depends on it. -->
+
+Calls are protected by the upTIS security layer and must carry the authorization and X-Road tracing headers required by the environment.
+
+| Header | Use |
+| --- | --- |
+| `Authorization: Bearer {token}` | Access token of the upTIS authorization service. Required on every route except `GET /metadata`, `GET /OperationDefinition` and `GET /OperationDefinition/{id}`. A machine-to-machine (service) token is refused on all other routes. |
+| `Accept-Language` | Language of displays and question texts: `et` (`et-EE`), `en` (`en-US`, `en-GB`) or `ru` (`ru-RU`); the first supported tag wins, Estonian otherwise. See [Language and code displays](#language-and-code-displays). |
+| `Prefer: return=OperationOutcome` | On a read by id, returns the response warnings instead of the resource. See [Response warnings](#response-warnings). |
+
+## Authorization
+
+Every interaction is authorized for the caller's role; a refusal is HTTP 403 `AHD-037`. The service then applies its own patient-scope and business rules to every call, so a resource visible to one caller is not automatically visible to another.
+
+- **Patient**: the person themself, over the identities linked in MPI.
+- **Representative**: a legal representative of the patient; read access only.
+- **Healthcare worker**: physician, dentist, nurse or midwife.
+- **Physician**: a healthcare worker with the physician qualification. Interactions marked *physician* refuse every other healthcare worker, a dentist included.
+- **Trusted person** and **invitation recipient**: authenticate in the patient role; the service decides from its own trusted-person data whether the caller is the trusted person or the invited person of another patient.
+
+<!-- DECISION(authz): the table below lists roles only. If the permission names are to be published, add a column with the permission names per route here and name the physician-only permissions in the paragraph above. -->
+
+| Interaction | Patient | Representative | Healthcare worker | Trusted person, invitation recipient |
+| --- | --- | --- | --- | --- |
+| `GET /QuestionnaireResponse/{id}`, `GET /QuestionnaireResponse/{id}/_history/{versionId}`, `GET /QuestionnaireResponse` | yes | yes | yes | the confirmed PET of their patient |
+| `GET /QuestionnaireResponse/$pdf`, `POST /QuestionnaireResponse/$pdf` | yes | yes | yes | the confirmed PET of their patient |
+| `POST /QuestionnaireResponse`, `PUT /QuestionnaireResponse/{id}`, `POST /QuestionnaireResponse/$validate` | yes | – | yes | – |
+| `DELETE /QuestionnaireResponse/{id}` | yes | – | yes | – |
+| `POST /QuestionnaireResponse/$complete`, `POST /QuestionnaireResponse/{id}/$complete` | yes | – | *physician* | – |
+| `POST /QuestionnaireResponse/{id}/$cancel` | yes | – | *physician* | – |
+| `POST /Observation` | – | – | *physician* | – |
+| `GET /Observation` | yes | yes | yes | – |
+| `POST /Observation/{id}/$cancel` | – | – | *physician* of the registering organisation | – |
+| `POST /Task`, `DELETE /Task/{id}` | yes | – | physician, dentist, nurse or midwife | – |
+| `GET /Task` | yes | yes | yes | their own invitations |
+| `POST /Task/{id}/$complete`, `POST /Task/{id}/$reject` | – | – | – | the invited person |
+| `GET /RelatedPerson`, `GET /RelatedPerson/{id}` (trusted person) | yes | yes | yes | their own record |
+| `DELETE /RelatedPerson/{id}` | yes | – | physician, dentist, nurse or midwife | themself |
+| `POST /RelatedPerson/$confirm` | – | – | physician, dentist, nurse or midwife | – |
+| `GET /RelatedPerson/{witness id}` | yes | yes | yes | the witness of their patient's PET |
+| `GET /Patient/{id}`, `GET /Patient` | yes | yes | yes | their patient |
+| `GET /Provenance` | yes | yes | yes | their own trusted-person signature; the signature of their patient's confirmed PET |
+| `GET /metadata`, `GET /OperationDefinition`, `GET /OperationDefinition/{id}` | no token required | | | |
+
+"Yes" in the patient and representative columns means the data of the patient themself or of the represented patient; a request body cannot grant access to another patient (`AHD-037`). Operations other than `$pdf` are not available with `GET`. Every route not listed is refused.
 
 ## Supported resources and interactions
 
@@ -20,34 +66,118 @@ Profile: [AHD content](StructureDefinition-ahd-content.html)
 
 | Method and path | Description | Main business rules |
 | --- | --- | --- |
-| `GET /QuestionnaireResponse/{id}` | Read the current PET version (UC-AHD-052). | The caller must be entitled to access the patient. |
-| `GET /QuestionnaireResponse/{id}/_history/{versionId}` | Read a specific PET version (UC-AHD-052). | Both PET id and version id are mandatory. |
-| `POST /QuestionnaireResponse` | Create a pre-filled PET (UC-AHD-050). | Body must conform to the AHD content profile and the patient/session rules. |
-| `PUT /QuestionnaireResponse/{id}` | Update a pre-filled PET (UC-AHD-050). | Path id and resource id must identify the same PET; only a permitted pre-filled state may be changed. |
-| `DELETE /QuestionnaireResponse/{id}` | Delete a pre-filled PET (UC-AHD-051). | Only the state permitted by the PET business rules can be deleted. |
-| `GET /QuestionnaireResponse` | Search PETs (UC-AHD-052). | At least `patient` or `_id` is required. |
-| `POST /QuestionnaireResponse/$complete` | Confirm a new PET (UC-AHD-055). | Input contains exactly one `bundle` (paper) or `signedBinary` (digital) parameter. |
-| `POST /QuestionnaireResponse/{id}/$complete` | Confirm an existing PET (UC-AHD-055). | Input contains exactly one `bundle` (paper) or `signedBinary` (digital) parameter. |
-| `POST /QuestionnaireResponse/{id}/$cancel` | Cancel a confirmed PET (UC-AHD-056). | No input parameters; creates a new version with `entered-in-error`. |
+| `GET /QuestionnaireResponse/{id}` | Read the current PET version (UC-AHD-052). | Unknown id: `404` `AHD-010`. Another patient's PET: `403` `AHD-037`. A healthcare worker reading a cancelled (`entered-in-error`) PET gets `403` `AHD-037`. A healthcare worker reading a pre-filled PET of a patient whose health record is closed gets `403` `AHD-009`. |
+| `GET /QuestionnaireResponse/{id}/_history/{versionId}` | Read a specific PET version (UC-AHD-052). | Both ids are mandatory. |
+| `POST /QuestionnaireResponse` | Create a pre-filled PET (UC-AHD-050). | `status` must be `in-progress`. The body is validated against its declared profile (`400` with the validation issues), then the patient scope (`AHD-037`), status (`AHD-035`), profile (`AHD-004`, `AHD-005`), questionnaire (`AHD-014`, `AHD-015`) and content are checked. Fails with `AHD-011` when the patient or a linked person already has a pre-filled or confirmed PET. |
+| `PUT /QuestionnaireResponse/{id}` | Update a pre-filled PET (UC-AHD-050). | Path id and body `id` must match. Unknown or deleted id: `404` `AHD-010`. Another patient's PET: `403` `AHD-037`. Only a PET whose latest version is `in-progress` can be updated (`AHD-012`); the patient must not change (`AHD-019`). Other checks as on create. |
+| `DELETE /QuestionnaireResponse/{id}` | Delete a pre-filled PET (UC-AHD-051). | Only an `in-progress` PET can be deleted (`AHD-033`). HTTP 204. |
+| `GET /QuestionnaireResponse` | Search PETs (UC-AHD-052). | `patient` or `_id` is required (`AHD-006`). |
+| `POST /QuestionnaireResponse/$complete` | Confirm a new PET (UC-AHD-055). | See [PET confirmation](#pet-confirmation). |
+| `POST /QuestionnaireResponse/{id}/$complete` | Confirm an existing PET, or modify a confirmed one (UC-AHD-055). | See [PET confirmation](#pet-confirmation). |
+| `GET /QuestionnaireResponse/$pdf` | Render the latest pre-filled or confirmed PET as PDF (UC-AHD-052). | Exactly one of `_id`, `patient` or `patient.identifier`. Returns a `Binary` with `contentType` `application/pdf`, in the `Accept-Language` language. No selector: `AHD-006`; more than one: `AHD-008`; an `_id` not in the form `ahd{number}`: `AHD-035`. No matching PET: `404` `AHD-010`. Unknown patient: `404` `AHD-036`. A healthcare worker asking for a pre-filled PET of a patient whose health record is closed gets `403` `AHD-009`. `forSigning` (`PAPER` or `DIGITAL`) asks for a printout to sign, see [PET printouts for signing](#pet-printouts-for-signing). |
+| `POST /QuestionnaireResponse/$pdf` | The same with the parameters in a `Parameters` body. Only this form takes the unsaved changes of a PET (`questionnaireResponse`). | As `GET /QuestionnaireResponse/$pdf`, with the same roles. See [PET printouts for signing](#pet-printouts-for-signing). |
+| `POST /QuestionnaireResponse/$validate` | Validate a PET for confirmation without storing it (UC-AHD-068). | See [PET validation](#pet-validation). |
+| `POST /QuestionnaireResponse/{id}/$cancel` | Cancel a confirmed PET (UC-AHD-056). | Unknown id: `404` `AHD-010`. Only a `completed` PET (`AHD-043`). A representative gets `403` `AHD-037`. No input parameters. Creates an `entered-in-error` version and returns HTTP 200 with an empty body. In the same transaction a pending invitation linked to the PET is deleted together with its trusted-person record, and a valid trusted person of the PET gets a new version with the status `cancelled`. |
 
-Operations: [PET confirmation](OperationDefinition-ahd-complete.html) and [PET cancellation](OperationDefinition-ahd-cancel.html).
+Operations: [PET confirmation](OperationDefinition-ahd-complete.html) and [PET cancellation](OperationDefinition-ahd-cancel.html). The definitions of `$pdf` (`ahd-pdf`) and `$validate` (`ahd-validate`) are served by the service, see [OperationDefinition](#operationdefinition-operation-contracts).
 
 Search parameters:
 
 | Parameter | Cardinality | Description |
 | --- | --- | --- |
-| `patient` | `0..1` | MPI id as `123` or `Patient/123`. Supports chained `patient.identifier`. Required when `_id` is absent. |
-| `status` | `0..*` | `in-progress`, `completed` or `entered-in-error`, subject to caller role. Multiple values are comma-separated. |
+| `patient` | `0..1` | MPI id as `123` or `Patient/123`; chained `patient.identifier` is supported. Required when `_id` is absent. An unknown patient is rejected with `404` `AHD-036`. |
+| `status` | `0..*` | Comma-separated. A healthcare worker may request `in-progress` and `completed`; the patient and representatives also `entered-in-error`; a trusted person only `completed`. Another value is rejected with `AHD-035`. Without `status`, all values allowed for the caller are searched. |
 | `_id` | `0..1` | PET logical id, for example `ahd123`. Required when `patient` is absent. |
-| `_count` | `0..1` | Page size; default 20, maximum 200. `_count=0` returns only the total. |
+| `_count` | `0..1` | Page size; default 20, maximum 200 (`AHD-035` above it). `_count=0` returns only the total. |
 | `_page` | `0..1` | One-based page number. |
-| `_summary` | `0..1` | `true` or `false`. `true` omits answers and tags the result `SUBSETTED`. |
-| `_sort` | `0..1` | `_lastUpdated` (alias `date`) and `_id`; comma-separated keys are supported and `-` selects descending order. |
-| `_revinclude` | `0..1` | Supported value: `Provenance:target`; adds the signature of each returned PET's latest signed version. |
+| `_summary` | `0..1` | `true` or `false`; `true` omits the answers and tags each entry `SUBSETTED`. |
+| `_sort` | `0..1` | `_lastUpdated` (alias `date`) and `_id`; comma-separated keys; `-` selects descending order. |
+| `_revinclude` | `0..1` | Only `Provenance:target`: adds the signature of each returned PET's latest signed version. |
 
-QuestionnaireResponse does not support filtering by `_lastUpdated`; that field is available only as a sort key. `_profile` is not supported here; it is accepted by the Observation and RelatedPerson searches.
+QuestionnaireResponse does not support filtering by `_lastUpdated`; it is a sort key only. `_profile` is not supported here; it is accepted by the Observation, RelatedPerson and Patient searches. The format parameters `_format` and `_pretty` are accepted. Any other parameter or modifier, `_include`, `_elements`, `_contained` and `_containedType` included, is rejected with `AHD-007`; a `_revinclude` value other than `Provenance:target` with `AHD-035`; a second value of a single-value parameter with `AHD-008`. When a healthcare worker searches the PETs of a patient whose health record is closed, pre-filled PETs are left out and the Bundle carries the warning `AHD-009`.
 
-Unsupported `_include`, `_elements`, `_contained` and `_containedType` parameters produce an `OperationOutcome`. Other `_revinclude` values are rejected.
+#### PET printouts for signing
+
+`GET /QuestionnaireResponse/$pdf` (or `POST` with a `Parameters` body) takes two more parameters, and the `POST` a third (UC-AHD-052 3.1, 3.2):
+
+| Parameter | Value | PET status | Who | Result |
+| --- | --- | --- | --- | --- |
+| `forSigning=DIGITAL` | | `in-progress` | the patient | The PDF for the signature container: no pre-filled marker, the digital signing method and the patient as the signer. |
+| `forSigning=PAPER` | | `in-progress` | healthcare worker | The PDF to sign by hand: no pre-filled marker, a signature section for the witness of the PET or, without one, the patient. |
+| `forSigning=PAPER` and `trusteeIdentifier` | `system\|value` | `in-progress` | physician, dentist, nurse or midwife | As above, with the trusted person's details and signature. |
+| `forSigning=PAPER` and `trusteeIdentifier` | `system\|value` | `completed` | physician, dentist, nurse or midwife | The confirmed PET with the patient as the signer, also when it was confirmed on paper; the signature section adds only the trusted person's details and signature. |
+| `forSigning=PAPER` and `questionnaireResponse` (`POST` only) | the PET with unsaved changes | `in-progress`, `completed` | healthcare worker who may pre-fill a PET; for a `completed` PET a physician, dentist, nurse or midwife | The PDF to sign by hand made of the unsaved changes, also of a confirmed PET; see [Unsaved changes](#unsaved-changes). |
+
+Errors:
+
+- `forSigning` with another value, or a `trusteeIdentifier` not in the form `system|value`: `400` `AHD-035`.
+- In a `POST` body, `_id`, `patient`, `patient.identifier`, `forSigning` or `trusteeIdentifier` given as anything but a primitive value (for example `valueIdentifier` or `valueReference`, a resource or parts): `400` `AHD-035`, so a parameter that was sent is never left out.
+- `trusteeIdentifier` without `forSigning=PAPER`: `400` `AHD-007`.
+- `forSigning=PAPER` from anyone but a healthcare worker: `403` `AHD-037`, before the patient or the PET is looked up.
+- `trusteeIdentifier` from a healthcare worker who may not confirm a trusted person (only a physician, dentist, nurse or midwife may): `403` `AHD-037`, before the patient, the PET or the trusted person is looked up.
+- `forSigning=DIGITAL` from anyone but the patient, for example a representative or a healthcare worker: `403` `AHD-037`, before the patient or the PET is looked up.
+- On a `completed` PET, `forSigning=DIGITAL`: `400` `AHD-035`; `forSigning=PAPER` without `trusteeIdentifier`: `400` `AHD-006`.
+- A trusted person who does not meet the conditions of UC-AHD-058 gets the same errors as in the trusted-person confirmation and no PDF: unknown `AHD-066`, the patient or a linked person `AHD-041`, death data or no legal capacity `AHD-065`, a minor or an unknown birth date `AHD-067`.
+
+##### Unsaved changes
+
+`questionnaireResponse` carries a pre-filled or confirmed PET that has been saved at least once, with the changes not yet saved and the `id` of the stored PET. The PDF is always the printout to sign by hand, as a changed confirmed PET is signed again: no pre-filled marker and a signature section for the witness of the given PET or, without one, the patient, and with `trusteeIdentifier` also the trusted person's. It shows the answers, the patient and the witness of the given PET and the stored PET's id in the footer; the PET itself is not stored. The parameter names the PET, so `_id`, `patient` and `patient.identifier` are not given with it.
+
+The body is validated against the declared profile before the operation (`400` with the validation issues, an unparseable body `FEST_021`). The stored PET is then found and authorized as by `_id`; the changes of a `completed` PET are printed only for a physician, dentist, nurse or midwife (`403` `AHD-037`). The changes are checked as the update of a pre-filled PET checks them, without requiring the mandatory answers: patient scope (`AHD-037`), `status` `in-progress` or `completed` (`AHD-035`), profile (`AHD-004`, `AHD-005`), questionnaire (`AHD-014`, `AHD-015`) and the content rules of the PET, including the witness (see [Witness reference](#witness-reference)).
+
+Errors after the profile validation of the body and before the PET is looked up:
+
+- `questionnaireResponse` without `forSigning=PAPER`, or with `_id`, `patient` or `patient.identifier`: `400` `AHD-007`.
+- A value that is not a QuestionnaireResponse: `400` `AHD-035`; a second one: `400` `AHD-008`; one without an `id`: `400` `AHD-006`.
+- A caller who may not pre-fill a PET: `403` `AHD-037`.
+
+An unknown or deleted PET, a PET that is neither pre-filled nor confirmed, or an `id` that is not a PET id, gives `404` `AHD-010`.
+
+#### PET confirmation
+
+`$complete` takes exactly one of two input parameters (`AHD-075` otherwise):
+
+- `bundle`: paper signing. A collection Bundle declaring [`ahd-signed-bundle`](StructureDefinition-ahd-signed-bundle.html), with the PET and its signature Provenance; see [Paper signing](#paper-signing).
+- `signedBinary`: digital signing. An ASiC-E container declaring [`ahd-signed-binary`](StructureDefinition-ahd-signed-binary.html); see [Digital signing](#digital-signing).
+
+The output is a `Parameters` resource with `questionnaireResponse` and `provenance` references and, for digital signing, `signedBinary`. The type-level call creates a new PET; the instance-level call creates the next version of an existing PET (`404` `AHD-010` for an unknown id). A confirmed PET is modified by confirming it again at the instance level; every confirmation signs a new PET version.
+
+The caller is the patient or a physician. A PET marked as digitally signed is rejected on the paper path, and one not marked so on the digital path, with `AHD-055`. Then the following are checked:
+
+- questionnaire (`AHD-014`, `AHD-015`), `status` and `language` (`AHD-035`), the stored PET's status (`AHD-012`);
+- counselling decision of the patient and the linked persons: no valid positive decision gives `AHD-013`, a later negative decision `AHD-056`;
+- digital signing: the signer must be the PET's patient (`AHD-078`); the signing time must not precede the counselling decision (`AHD-040`);
+- the content rules of the PET, including the witness (see [Witness reference](#witness-reference)), and finally the signing method in the [`ahd-signed-digitally`](StructureDefinition-ahd-signed-digitally.html) extension (`AHD-030`): a patient author signs digitally (`AHD-039`), a healthcare worker author on paper (`AHD-031`).
+
+The counselling decision is checked again inside the storing transaction, so a concurrent registration or cancellation of a decision gives the same codes.
+
+#### PET validation
+
+`POST /QuestionnaireResponse/$validate` takes the PET as the request body or as the `resource` parameter. A PET with an `id` is validated as the next version of that stored PET, one without an `id` as a new PET. The operation runs the confirmation checks in the same order, including the signing method, but without the signature checks. A healthcare worker author need not match the session's healthcare worker; a patient author must be the session patient.
+
+The response is HTTP 200 with an `OperationOutcome`: one `information` issue when the PET passes, otherwise the error issue of the first failed check of the PET itself with the confirmation's code, for example `AHD-054`, `AHD-035` for an invalid `status` or `language`, or `AHD-013`. A PET that breaks its profile is rejected with `400`. A malformed request (`AHD-006`, `AHD-007`, `AHD-008`, or `AHD-035` when `resource` is not a QuestionnaireResponse), the patient scope (`403` `AHD-037`), an unknown PET (`404` `AHD-010`), a missing questionnaire (`AHD-015`) and system errors keep their own HTTP status.
+
+#### Signature deadline
+
+A read (`GET /QuestionnaireResponse/{id}`) and a search, also with `_summary=true`, return a pre-filled (`in-progress`) PET with the extension [`ahd-signature-deadline`](StructureDefinition-ahd-signature-deadline.html) (`valueDate`) when the PET can still be signed until a known date (UC-AHD-052, UC-AHD-063 rule 1):
+
+- the latest valid counselling decision of the patient or a linked identity is positive, and
+- its date is the PET's creation date or later, both dates in Europe/Tallinn time.
+
+<!-- DECISION(client): retention rule. The sentence below states the automatic deletion of an unsigned pre-filled PET as the service documentation tells the client; the client may decide to describe only the extension. -->
+
+The deadline is the decision date plus a configured number of days. The PET can be signed throughout the deadline date; the automatic cleanup deletes the unsigned PET after the Tallinn midnight that ends that date. When no such period is configured, no deadline is returned. A confirmed or cancelled PET, a version read (`_history/{versionId}`), the PDF and the `$validate` answer carry no deadline.
+
+The deadline is computed for each response and never stored. A submitted `ahd-signature-deadline` (create, update, `$complete`, `$validate`, `$pdf`) is removed before the profile validation, so a PET read from the API can be sent back unchanged.
+
+#### Witness reference
+
+The [`ahd-witness-reference`](StructureDefinition-ahd-witness-reference.html) extension names the PET witness (UC-AHD-055, UC-AHD-068) in one of two forms:
+
+- `identifier` with an Estonian personal code (system `urn:oid:1.3.6.1.4.1.28284.6.2.2.1`; an 11-digit value without a system is read as one). The person must be registered in MPI, otherwise `AHD-027`.
+- `RelatedPerson/{witness id}`, a witness id of the same patient or a linked identity, for example `witness123`. An unknown id gives `AHD-027`, a witness id of another patient `AHD-081`. A reference `RelatedPerson/{MPI Patient id}` is also accepted for the same patient or a linked identity.
+
+The service stores the witness as `RelatedPerson/{witness id}`, one id per patient and witness, linked identities counting as the same patient. The personal code is not stored. The witness's age (`AHD-023`) and legal capacity (`AHD-024`) are read from the witness's primary MPI record. The witness must not be the author (`AHD-025`) or the patient (`AHD-026`), and a witness is allowed only with a healthcare worker author (`AHD-022`). On confirmation, a witness signer (`Provenance.agent.who`) must be the witness, either in the same form or as the same MPI person (`AHD-060`).
 
 ### Observation (counselling decision)
 
@@ -55,19 +185,26 @@ Profile: [AHD counselling result](StructureDefinition-ahd-counseling-result.html
 
 | Method and path | Description | Main business rules |
 | --- | --- | --- |
-| `POST /Observation` | Register a counselling decision. | Body must conform to the counselling-result profile and the patient/session rules. |
-| `GET /Observation` | Search counselling decisions (UC-AHD-054). | `patient` is mandatory. |
+| `POST /Observation` | Register a counselling decision (UC-AHD-053). | Physician only. A session patient must be the decision's patient or linked to it (`AHD-037`). The decision time must not be in the future (`AHD-042`). The latest valid decision must not be positive (`AHD-044`), and a positive decision must not be earlier than a later negative one (`AHD-077`). `status` must be `final` (`AHD-035`); `performer` is a `PractitionerRole` of the session physician in the session organisation (`AHD-037`); an `encounter` is not supported (`AHD-072`); the patient must be an adult (`AHD-016`, unknown age `AHD-017`). A negative decision needs a reason; a reason on any decision must have a configured minimum number of letters (`AHD-076`). |
+| `GET /Observation` | Search counselling decisions (UC-AHD-054). | `patient` is mandatory. Only decisions whose latest version is `final` are returned, the latest decision first. A healthcare worker searching a patient whose health record is closed gets an empty Bundle with the warning `AHD-009`. |
+| `POST /Observation/{id}/$cancel` | Cancel a counselling decision (UC-AHD-069). | Physician of the registering organisation only (`403` `AHD-059`). Unknown id: `404` `AHD-047`. The decision must be `final` (`AHD-057`) and not linked to any PET (`AHD-058`). No input parameters. Creates an `entered-in-error` version and returns HTTP 200 with an empty body. |
+
+The definition of `$cancel` (`ahd-observation-cancel`) is served by the service, see [OperationDefinition](#operationdefinition-operation-contracts).
 
 Search parameters:
 
 | Parameter | Cardinality | Description |
 | --- | --- | --- |
-| `patient` | `1..1` | MPI id or chained `patient.identifier`. |
-| `_lastUpdated` | `0..1` | Supports `ge` and `gt`, for example `_lastUpdated=ge2026-05-01`. |
-| `last` | `0..1` | Custom parameter. `last=true` returns only the latest valid decision. See [AHD counselling last](SearchParameter-ahd-counseling-last.html). |
+| `patient` | `1..1` | MPI id or chained `patient.identifier`. An unknown patient is rejected with `404` `AHD-036`; `patient=Patient/` without an id with `AHD-035`. |
+| `_lastUpdated` | `0..1` | Registration time with prefix `ge` or `gt`, for example `_lastUpdated=ge2026-05-01`. A date without a time starts at midnight Estonian time. |
+| `last` | `0..1` | `last=true` returns only the latest valid decision. See [AHD counselling last](SearchParameter-ahd-counseling-last.html). |
 | `_profile` | `0..1` | Profile URL without a version: `https://fhir.ee/ahd/StructureDefinition/ahd-counseling-result`. With this profile the result is the same as without the parameter; any other profile returns an empty result. Several URLs may be comma-separated (any of them). |
+| `_count` | `0..1` | Page size; default 20, maximum 200. `_count=0` returns only the total. |
+| `_page` | `0..1` | One-based page number. |
 
-`_profile` is the standard FHIR search parameter on `Resource.meta.profile`. Send it whenever the search goes through the FIS gateway: FIS serves Observation and RelatedPerson from more than one service and routes these two searches to PET by the profile. Without it the search is answered by another service. A blank or versioned (`url|version`) value, a repeated parameter and a modifier such as `_profile:below` are rejected with an `OperationOutcome`.
+The latest decision is the one with the latest `effectiveInstant`; of decisions with the same time, the later registered one. The same rule applies to registration, PET confirmation and search.
+
+`_profile` is the standard FHIR search parameter on `Resource.meta.profile`. Send it whenever the search goes through the FIS gateway: FIS serves Observation and RelatedPerson from more than one service and routes these two searches to PET by the profile. Without it the search is answered by another service. A blank or versioned (`url|version`) value is rejected with `AHD-035`, a repeated parameter with `AHD-008` and a modifier such as `_profile:below` with `FEST_019`.
 
 ```http
 GET /ahd/fhir/Observation?patient=Patient/123&last=true&_profile=https://fhir.ee/ahd/StructureDefinition/ahd-counseling-result HTTP/1.1
@@ -80,11 +217,11 @@ Profile: [Trusted-person request Task](StructureDefinition-trustee-request-task.
 
 | Method and path | Description | Main business rules |
 | --- | --- | --- |
-| `POST /Task` | Create a trusted-person invitation (UC-AHD-057). | The invitation must identify its PET/patient and requested performer. |
-| `GET /Task` | Search invitations (UC-AHD-059). | Caller-specific required parameters apply; see below. |
-| `DELETE /Task/{id}` | Delete an invitation (UC-AHD-072). | Only an invitation in a removable state may be deleted. |
-| `POST /Task/{id}/$complete` | Accept an invitation (UC-AHD-060). | Requires one digitally signed `signedBinary`; environments without digital signing return HTTP 501. |
-| `POST /Task/{id}/$reject` | Reject an invitation (UC-AHD-060). | No input parameters. |
+| `POST /Task` | Create a trusted-person invitation (UC-AHD-057). | `status` must be `requested`. `for` names the patient, who must have a confirmed PET (`AHD-062`). The recipient is given by an Estonian personal code in `requestedPerformer.reference.identifier` or `focus.identifier` (`AHD-045` when missing or not in MPI); the service creates the trusted-person record and returns it in `focus` and `requestedPerformer`. `requester` is the patient or a `PractitionerRole` of the session's healthcare worker and organisation (`AHD-037`); a healthcare worker requester must be a physician, dentist, nurse or midwife (`AHD-037`). The recipient must be an adult (`AHD-067`), must not be the patient (`AHD-041`), must have no death data and must not lack legal capacity (`AHD-065`). Contact details are not checked here but on acceptance. The patient must not already have a trusted person (`AHD-063`) or a pending invitation (`AHD-064`). |
+| `GET /Task` | Search invitations (UC-AHD-059). | Required parameters depend on the caller; see below. |
+| `DELETE /Task/{id}` | Delete an invitation (UC-AHD-072). | Unknown id: `404` `AHD-070`. Only a `requested` invitation can be deleted (`AHD-068`). HTTP 204. |
+| `POST /Task/{id}/$complete` | Accept an invitation (UC-AHD-060). | One `signedBinary` parameter (`AHD-074` when missing) declaring [`ahd-trustee-signed-binary`](StructureDefinition-ahd-trustee-signed-binary.html) (`AHD-004` when missing, `AHD-005` when another); see [Digital signing](#digital-signing). The signer must be the invited person (`AHD-079`). Unknown id, or an invitation that is not pending or not addressed to the caller: `404` `AHD-070`. The signed trusted person must name the invited person and the invitation's patient (`AHD-071`), and the recipient must have a phone number or e-mail address in MPI (`AHD-069`). |
+| `POST /Task/{id}/$reject` | Reject an invitation (UC-AHD-060). | No input parameters. Unknown, not pending or addressed to another person: `404` `AHD-070`. |
 
 Operations: [Invitation acceptance](OperationDefinition-ahd-task-complete.html) and [Invitation rejection](OperationDefinition-ahd-task-reject.html).
 
@@ -92,11 +229,15 @@ Search parameters:
 
 | Parameter | Cardinality | Description |
 | --- | --- | --- |
-| `patient` | `0..1` | Required for a patient, representative or healthcare-worker query when `ahd-questionnaire-response-id` is absent. |
-| `status` | `0..*` | `requested`, `completed` or `rejected`; comma-separated values are accepted. |
-| `requestedperformer-reference` | `0..1` | Invitation recipient as `RelatedPerson/{id}` or chained `.identifier`; required when the recipient queries invitations. |
-| `ahd-questionnaire-response-id` | `0..1` | PET id. Custom parameter documented as [AHD QuestionnaireResponse id](SearchParameter-ahd-questionnaire-response-id.html). |
-| `_lastUpdated` | `0..1` | Supports `ge` and `gt`. |
+| `patient` | `0..1` | MPI id or chained `patient.identifier`. Required for a patient, representative or healthcare worker query when `ahd-questionnaire-response-id` is absent. |
+| `status` | `0..*` | `requested`, `completed` or `rejected`; comma-separated. |
+| `requestedperformer-reference` | `0..1` | Invitation recipient as `RelatedPerson/{id}` or chained `.identifier`; required when the recipient queries their invitations. |
+| `ahd-questionnaire-response-id` | `0..1` | PET id. See [AHD QuestionnaireResponse id](SearchParameter-ahd-questionnaire-response-id.html). |
+| `_lastUpdated` | `0..1` | Prefix `ge` or `gt`. |
+| `_count` | `0..1` | Page size; default 20, maximum 1000. `_count=0` returns only the total. |
+| `_page` | `0..1` | One-based page number. |
+
+The entries are ordered by `meta.lastUpdated`, then by id. In the patient role, a `requestedperformer-reference` that names the session user's own trusted-person record (or that of a linked person), or a `requestedperformer-reference.identifier` with the user's own personal code, is the recipient's own query. Any other value is a plain filter when `patient` is present, and is refused with `403` `AHD-037` without `patient`; the answer does not reveal whether the referenced record exists. For representatives and healthcare workers the parameter is always a plain filter.
 
 ### RelatedPerson (trusted person)
 
@@ -104,10 +245,10 @@ Profile: [AHD trusted person](StructureDefinition-ahd-trustee.html)
 
 | Method and path | Description | Main business rules |
 | --- | --- | --- |
-| `GET /RelatedPerson/{id}` | Read a trusted person (UC-AHD-061). | Caller must be entitled to the related patient. |
-| `GET /RelatedPerson` | Search trusted persons (UC-AHD-061). | Required parameter depends on caller role. |
-| `DELETE /RelatedPerson/{id}` | Remove a trusted person (UC-AHD-062). | Removal follows PET validity and authorization rules. |
-| `POST /RelatedPerson/$confirm` | Healthcare worker confirms a paper-signed trusted person (UC-AHD-058). | Requires one collection `bundle` containing RelatedPerson and Provenance. |
+| `GET /RelatedPerson/{id}` | Read a trusted person (UC-AHD-061). | The caller must be entitled to the patient. Unknown id: `404` `AHD-034`. A healthcare worker reads only a valid trusted person (`403` `AHD-037` otherwise). |
+| `GET /RelatedPerson` | Search trusted persons (UC-AHD-061). | Required parameters depend on the caller; see below. |
+| `DELETE /RelatedPerson/{id}` | Remove a trusted person (UC-AHD-062). | Only a valid (`completed`) trusted person can be removed; an unknown, deleted, pending or ended one gives `404` `AHD-034`. Allowed for the patient, the trusted person themself and a physician, dentist, nurse or midwife; a representative gets `403` `AHD-037`. HTTP 204. |
+| `POST /RelatedPerson/$confirm` | Confirm a paper-signed trusted person (UC-AHD-058). | Physician, dentist, nurse or midwife. One `bundle` parameter (`AHD-074` when missing) declaring [`ahd-trustee-signed-bundle`](StructureDefinition-ahd-trustee-signed-bundle.html) (`AHD-004` when missing, `AHD-005` when another), with the RelatedPerson and its signature Provenance; see [Paper signing](#paper-signing). A session patient context that is neither the trusted person's patient nor linked to them gives `AHD-071`. The patient or a linked person must have a confirmed PET (`AHD-062`) and no trusted person or pending invitation (`AHD-063`, `AHD-064`). The trusted person must be known in MPI (`AHD-066`), must not be the patient (`AHD-041`), must be an adult (`AHD-067`), must have no death data and must not lack legal capacity (`AHD-065`), and must have a phone number or e-mail address (`AHD-069`). The submitted `ahd-trustee-status` must be `completed` (`AHD-035`). |
 
 Operation: [Trusted-person confirmation](OperationDefinition-ahd-trustee-confirm.html).
 
@@ -115,14 +256,28 @@ Search parameters:
 
 | Parameter | Cardinality | Description |
 | --- | --- | --- |
-| `patient` | `0..1` | Patient MPI id or chained `patient.identifier`; required for patient/representative/healthcare-worker searches when PET id is absent. |
-| `identifier` | `0..1` | Personal id or `RelatedPerson/{id}`; required when a trusted person searches for themself. |
-| `active` | `0..1` | Healthcare workers may query only active trusted persons (`active=true`). |
-| `ahd-questionnaire-response-id` | `0..1` | PET id custom parameter. |
-| `_revinclude` | `0..1` | Supported value: `Provenance:target`. |
+| `patient` | `0..1` | Patient MPI id or chained `patient.identifier`; required for a patient, representative or healthcare worker search when `ahd-questionnaire-response-id` is absent. |
+| `identifier` | `0..1` | Personal code or `RelatedPerson/{id}`; required when a trusted person searches for themself. |
+| `active` | `0..1` | `true` or `false`. A healthcare worker may query only `active=true` (`AHD-035` otherwise); without `active` only valid trusted persons are returned. |
+| `ahd-questionnaire-response-id` | `0..1` | PET id. |
+| `_revinclude` | `0..1` | Only `Provenance:target`. |
 | `_profile` | `0..1` | Profile URL without a version: `https://fhir.ee/ahd/StructureDefinition/ahd-trustee`. With this profile the result is the same as without the parameter; any other profile, the witness profile included, returns an empty result. Several URLs may be comma-separated (any of them). |
+| `_count` | `0..1` | Page size; default 20, maximum 1000. `_count=0` returns only the total. |
+| `_page` | `0..1` | One-based page number. |
+
+The entries are ordered by id. In the patient role, an `identifier` that names the session user's own trusted-person record (or that of a linked person) or the user's own personal code is the trusted person's own query. Any other value is a plain filter when `patient` is present, and is refused with `403` `AHD-037` without `patient`. For representatives and healthcare workers the parameter is always a plain filter.
 
 The rules of `_profile` are the same as in the [Observation search](#observation-counselling-decision). Through the FIS gateway a RelatedPerson search without `_profile` does not fail: another service answers it with an empty Bundle, which looks as if the patient had no trusted persons.
+
+### RelatedPerson (PET witness)
+
+Profile: [AHD witness](StructureDefinition-ahd-witness.html)
+
+| Method and path | Description | Main business rules |
+| --- | --- | --- |
+| `GET /RelatedPerson/{witness id}` | Read a PET witness (UC-AHD-085); a witness id has the form `witness123`. | A healthcare worker: a session patient, when present, must be the witness's patient or linked to it. The patient and representatives: only the witness of their own PET. A pending or valid trusted person: only the witness of their patient's PET. Otherwise `403` `AHD-037`. |
+
+`patient` is the patient of the latest non-deleted PET that names the witness. The [`ahd-witness-identity`](StructureDefinition-ahd-witness-identity.html) extension names the witness's own MPI Patient. The identifiers, name and `active` come from MPI. An unknown witness id gives `404` `AHD-080` only to a healthcare worker without a session patient; every other caller gets `403` `AHD-037`. A version read is not supported.
 
 ### Patient (PET patient)
 
@@ -130,19 +285,23 @@ Profile: [AHD patient for trustee](StructureDefinition-ahd-patient-for-trustee.h
 
 | Method and path | Description | Main business rules |
 | --- | --- | --- |
-| `GET /Patient?_id={id}` | Search the patient of a PET by the MPI Patient id (UC-AHD-091). | The caller must be the patient, a trusted person of the patient or a healthcare worker entitled to read the PET, and the patient must have a PET that is not deleted. A refusal is an `OperationOutcome`, not an empty Bundle. |
-| `GET /Patient/{id}` | The same patient as a read. | The same rules. Available only when the service is called directly, see below. |
+| `GET /Patient?_id={id}` | Search the patient of a PET by the MPI Patient id (UC-AHD-091). | The same roles, checks and errors as the read; a refusal is the read's error, not an empty Bundle. The searchset holds the read's Patient as its one entry (`total` 1). |
+| `GET /Patient/{id}` | Read a PET patient (UC-AHD-091); `id` is the MPI Patient id. Available only when the service is called directly, see below. | A healthcare worker: a session patient, when present, must be the patient or linked to it. The patient and the representatives: only the patient or a linked person. A pending or valid trusted person: only the patient whose trusted person they are, linked persons included. Otherwise `403` `AHD-037`. Then the patient or a linked person must have a PET that is not deleted (pre-filled or confirmed), otherwise `404` `AHD-036`. Only then is the patient read from MPI. |
 
 Search parameters:
 
 | Parameter | Cardinality | Description |
 | --- | --- | --- |
-| `_id` | `1..1` | MPI Patient id; exactly one value. |
+| `_id` | `1..1` | MPI Patient id. Missing or blank: `AHD-006`; several values: `AHD-008`; not a FHIR id: `AHD-035`. |
 | `_profile` | `0..1` | Profile URL without a version: `https://fhir.ee/ahd/StructureDefinition/ahd-patient-for-trustee`. With this profile the result is the same as without the parameter; any other profile returns an empty result. |
-| `_count` | `0..1` | Page size. `_count=0` returns only the total. |
+| `_count` | `0..1` | Page size; default 20, maximum 1000. `_count=0` returns only the total. |
 | `_page` | `0..1` | One-based page number. |
 
-The result is a searchset Bundle with `total` 1 and the Patient as its one entry. The Patient carries only its id, version and update time, the Estonian personal code, the foreign national identifiers and the name from the MPI record.
+The response carries only the id, `meta.versionId` and `meta.lastUpdated` of the MPI Patient, the Estonian personal code and the foreign national identifiers (type `ni`) among the MPI identifiers and the first MPI name; no other MPI identifier (a foreign passport, citizenship card or driving licence included) or element (contacts, address, birth date, links) is returned.
+
+The caller's relation is checked before the PET, so a caller without a relation gets `403` `AHD-037` also for a patient without a PET. An id MPI does not know gives `403` `AHD-037` to a caller without a relation and `404` `AHD-036` to a healthcare worker without a session patient. A patient with a PET whom MPI does not return, or who has neither an Estonian personal code nor a foreign national identifier in MPI, gives `400` `AHD-083`. A version read and history are not supported; an id that is not a FHIR id, such as `_history` in `GET /Patient/_history`, gives `400` `AHD-035` before any MPI request. A successful read is recorded in the patient's data tracker.
+
+The service issues no Patient ids of its own; the Patient is the MPI Patient. The `identifier` search parameter of Patient in the CapabilityStatement exists only to resolve the chained `patient.identifier` searches of the other resources; the Patient search itself rejects it with `AHD-007`. There are no other Patient interactions.
 
 Through the FIS gateway use the search and send `_profile`: FIS routes a Patient search to PET by the profile, while it routes a read by the id to MPI. The rules of `_profile` are the same as in the [Observation search](#observation-counselling-decision).
 
@@ -157,123 +316,295 @@ Profiles: [Trusted-person signature Provenance](StructureDefinition-ahd-trustee-
 
 | Method and path | Description | Main business rules |
 | --- | --- | --- |
-| `GET /Provenance` | Search PET or trusted-person signature metadata (UC-AHD-052 and UC-AHD-061). | At least `target` or `_id` is required. |
+| `GET /Provenance` | Search PET or trusted-person signature metadata (UC-AHD-052 and UC-AHD-061). | `target` or `_id` is required (`AHD-006`). Another patient's PET signature: `403` `AHD-037`. |
 
 Search parameters:
 
 | Parameter | Cardinality | Description |
 | --- | --- | --- |
-| `target` | `0..1` | Signed `QuestionnaireResponse/{id}` or `RelatedPerson/{id}`. Chained RelatedPerson identifier, patient and active parameters are supported for trusted-person searches. For a PET only the signature of its latest signed version is returned. |
-| `_id` | `0..1` | Provenance logical id; required when `target` is absent. |
-| `_include` | `0..*` | `Provenance:entity:Binary` for either target type and `Provenance:target:RelatedPerson` for trusted-person searches. |
+| `target` | `0..1` | Signed `QuestionnaireResponse/{id}` or `RelatedPerson/{id}`. For trusted-person signatures the chained `target:RelatedPerson.identifier`, `target:RelatedPerson.patient` (also `.identifier`) and `target:RelatedPerson.active` are supported. |
+| `_id` | `0..1` | Provenance logical id; required when `target` is absent. Returns the named signature, also one of an earlier PET version. |
+| `_include` | `0..*` | `Provenance:entity:Binary` for both target types; `Provenance:target:RelatedPerson` for trusted-person signatures. |
+| `_count` | `0..1` | Page size; default 20, maximum 1000. `_count=0` returns only the total. |
+| `_page` | `0..1` | One-based page number. |
 
-PET exposes no other Patient interaction. The `identifier` search parameter of Patient in the CapabilityStatement exists only to resolve chained `patient.identifier` searches of the other resources.
+Each PET confirmation, re-confirmation included, signs a new PET version with its own signature and signed Binary. A `target=QuestionnaireResponse/{id}` search returns only the signature of the PET's latest signed version, and `_include=Provenance:entity:Binary` only its Binary. When the PET was cancelled, its last signature is returned to the patient and representatives; a healthcare worker sees no signature of an `entered-in-error` PET. A PET signature search follows the PET access rules: another patient's PET is refused with `403` `AHD-037` like a read of it, an unknown PET id returns an empty result.
 
-## Digital signing stage
+The entries are ordered by id. In the patient role, a person filter of a trusted-person signature search (`target=RelatedPerson/{id}` or `target:RelatedPerson.identifier`) that names the session user's own record or personal code is the trusted person's own query. Any other value is a plain filter when `target:RelatedPerson.patient` is present, and is refused with `403` `AHD-037` without it. An `_id` the user may not see returns the same empty result as an unknown one.
 
-Digital completion of a PET and digital acceptance of a trusted-person invitation use an ASiC-E container in the `signedBinary` parameter. In the packaged stage-1 mock configuration (`AHD_STAGE1_MOCK=true`), the service parses the container without DigiDoc signature verification and stores it locally instead of DRIT. This mode is for stage-1 development and must not be treated as production signature validation. If the mock is disabled before the stage-2 DigiDoc and DRIT integrations are available, these digital operations fail closed with HTTP 501.
+### OperationDefinition (operation contracts)
 
-## Common behavior and business rules
+The service serves its own operation definitions: `ahd-complete`, `ahd-cancel`, `ahd-pdf`, `ahd-validate`, `ahd-task-complete`, `ahd-task-reject`, `ahd-trustee-confirm` and `ahd-observation-cancel`. Both interactions are public, like `GET /metadata`.
 
-- Every interaction is authorized separately for the patient, representative,
-  healthcare-worker, or trusted-person role. Access to one patient's resource does
-  not grant access to another patient.
-- Patient references are checked against the caller's session and MPI identity.
-- PET update and deletion are limited to permitted pre-filled states. Confirmation
-  and cancellation create new history instead of rewriting signed versions.
-- Counselling decisions must identify the same patient and satisfy the counselling
-  profile and decision rules.
-- Invitation operations enforce recipient, caller-role, PET-validity, and current
-  status rules. Only the addressed trusted person can accept or reject an invitation.
-- Paper-signing Bundles contain the matching business resource and Provenance.
-  Digital calls contain an ASiC-E Binary and follow the stage limitation above.
-- Invalid input and business-rule failures return an `OperationOutcome`. Successful
-  deletes return HTTP 200 or 204 without a body, depending on the FHIR adapter;
-  successful PET cancellation returns HTTP 200 without a FHIR response body.
+| Method and path | Description | Main business rules |
+| --- | --- | --- |
+| `GET /OperationDefinition` | List the operation definitions. | Optional `_id` (one or more ids); `_count` is not capped here. |
+| `GET /OperationDefinition/{id}` | Read one operation definition, for example `ahd-complete`. | Served as version 1; there is no history. |
 
-## Endpoint example coverage
+## Searches
 
-The examples below cover every distinct request and response shape. Interactions
-that share a FHIR shape intentionally reuse the same example.
+The rules below apply to the Observation, Task, RelatedPerson, Provenance and Patient searches; the PET search has its own control parameters listed above.
 
-| Interactions | Example or response shape |
-| --- | --- |
-| QuestionnaireResponse read, version-read, create, and update | [Create a pre-filled PET](#create-a-pre-filled-pet); the response is the stored QuestionnaireResponse with id and version metadata. |
-| QuestionnaireResponse, Task, and RelatedPerson delete | HTTP 200 or 204 with no body after the resource-specific authorization and state checks. |
-| QuestionnaireResponse search | [Search PETs](#search-pets), returning a searchset Bundle. |
-| QuestionnaireResponse paper and digital confirmation | The endpoint selects a new or existing PET; exactly one paper `bundle` or digital `signedBinary` selects the signing variant. Digital completion additionally returns a Binary reference. |
-| QuestionnaireResponse cancellation | [Cancel a PET](#cancel-a-pet), returning HTTP 200 with no body. |
-| Observation create and search | [Register a counselling decision](#register-a-counselling-decision); search returns a searchset Bundle containing the same Observation shape. |
-| Task create and search | A profile-conformant request Task is returned with HTTP 201; search returns those Task resources in a searchset Bundle. |
-| Task accept and reject | [Search and accept a trusted-person invitation](#search-and-accept-a-trusted-person-invitation); reject has no input and returns `task` and `trustedPerson` references. |
-| RelatedPerson read and search | The [paper-confirmation](#confirm-a-paper-signed-trusted-person) RelatedPerson shape is returned directly or inside a searchset Bundle. |
-| RelatedPerson paper confirmation | [Confirm a paper-signed trusted person](#confirm-a-paper-signed-trusted-person), returning `relatedPerson` and `provenance` references. |
-| Patient search and read | A searchset Bundle with the Patient as its one entry; the read returns the same Patient directly. |
-| Provenance search and includes | A searchset Bundle contains matching Provenance entries; requested Binary or RelatedPerson includes use search mode `include`. |
-| All validation and business-rule failures | [OperationOutcome](#errors), interpreted together with the HTTP status. |
+- Only `_count`, `_page`, `_format` and `_pretty` are accepted as control parameters. `_sort`, `_summary`, `_elements`, `_contained`, `_containedType` and `_include`/`_revinclude` on a resource that does not list them are rejected with `AHD-007`, as is a paging parameter with a modifier (`_count:x`); an `_include` or `_revinclude` value not listed for the resource is rejected with `AHD-035`.
+- A malformed or out-of-range `_count` or `_page` is rejected with `AHD-035`, a second value with `AHD-008`. A missing mandatory parameter gives `AHD-006`.
+- In the Observation, RelatedPerson and Patient searches, a blank or versioned (`url|version`) `_profile` is rejected with `AHD-035`, a repeated `_profile` with `AHD-008`, a modifier such as `_profile:below` with `FEST_019`. The other checks and the authorization run before the profile filter.
+- A `patient` MPI id that MPI does not know gives `404` `AHD-036`. In the Task, RelatedPerson and Provenance searches, a `patient.identifier` that resolves to no patient returns an empty result.
+- `total` is the number of all matches; the searchset carries the `self`, `first`, `last` and, when such a page exists, `previous` and `next` links. Included resources cover the entries of the returned page only.
+
+## Language and code displays
+
+PET read, search and `$pdf` answer in the `Accept-Language` language. `QuestionnaireResponse.language` is set to it, coded-answer displays are resolved in it, and each question text (`item.text`) is the TERM display of the questionnaire item's code. A question without a code or a TERM display gets the questionnaire text. When the questionnaire cannot be loaded, read and search return the stored texts. Versioned codings keep their stored displays, and `_summary=true` does not resolve displays.
+
+RelatedPerson read and search, and the `_include=Provenance:target:RelatedPerson` entries, carry `relationship.coding.display` in the same language. The display comes from the value set `https://fhir.ee/ValueSet/isiku-seos-patsiendiga`; the stored coding is otherwise returned unchanged. The signer role of a Provenance (`agent.role`) is returned with system and code only.
+
+A translation is missing when TERM has no designation of the code in the requested language; the default-language display TERM returns instead is not used. Then:
+
+- the Estonian display is returned with the warning `AHD-038`. The same applies when the TERM lookup in English or Russian fails;
+- `AHD-003` (HTTP 500) is returned when the Estonian display cannot be obtained either, or the Estonian lookup fails;
+- for a PET answer with no display in any language, a read and `$pdf` keep an existing stored display, otherwise fail with `TERM-004`. A search leaves that PET out instead and reports `TERM-008` (see below). A relationship code with no Estonian display is returned without a display.
+
+`$pdf` substitutes the Estonian display in the same way but cannot carry warnings.
+
+### Response warnings
+
+`AHD-038` has severity `warning`, code `informational` and the text "Translation for code {code} is missing; the Estonian text is returned in {id}". `{code}` is `system|code`; `{id}` lists the resources that carry the code, for example `QuestionnaireResponse/{id}` or `RelatedPerson/{id}`. A code is reported once per response.
+
+- Searches (`GET /QuestionnaireResponse`, `GET /RelatedPerson`, `GET /Provenance`, included entries too) return the warnings in the `issues` OperationOutcome of the search Bundle, together with other Bundle warnings such as `AHD-009`, which `GET /Observation` carries in the same way. See the [example](#example-search-warnings).
+- Reads by id (`GET /QuestionnaireResponse/{id}`, `GET /QuestionnaireResponse/{id}/_history/{versionId}`, `GET /RelatedPerson/{id}`) return the resource without warnings. With `Prefer: return=OperationOutcome` (the `return` preference must be the first item of the header) the HTTP 200 body is an OperationOutcome instead: its `id` is the id of the read resource, and its issues are the `AHD-038` warnings or one `information` issue with the text `All OK`. That response has no `ETag`, `Last-Modified` or `Content-Location` and carries `Vary: Prefer, Accept-Language`. A client that needs both the resource and its warnings makes two requests. See the [example](#example-read-warnings).
+
+A PET search also reports the error `TERM-008` for each answer code that TERM does not know in Estonian, in any request language. The PETs that carry such a code are left out of the entries, and `_revinclude=Provenance:target` returns no signatures for them. A page can therefore hold fewer entries than `_count`; `total` still counts every match. Any other TERM failure ends the search with `AHD-003`.
+
+## Paper signing
+
+The `bundle` parameter of `$complete` and `$confirm` is a collection Bundle with two entries: the signed resource and its signature Provenance.
+
+- The Bundle declares [`ahd-signed-bundle`](StructureDefinition-ahd-signed-bundle.html) for a PET or [`ahd-trustee-signed-bundle`](StructureDefinition-ahd-trustee-signed-bundle.html) for a trusted person: `AHD-004` when missing, `AHD-005` when another, checked before the PET's existence and the caller's role. The declared profile requires `timestamp` and exactly the two entries below; a missing entry or one that does not conform to its slice is a profile violation (HTTP 400).
+- The Provenance declares exactly one profile: `https://fhir.ee/ahd/StructureDefinition/ahd-signature-provenance` for a PET (`AHD-004` when missing) or `ahd-trustee-signature-provenance` for a trusted person.
+- The body is validated against the declared profiles before the operation runs. Profile violations, including another declared Provenance profile, are answered with HTTP 400 and the validation issues. The profile requires one `target`, one `agent`, `patient` and `occurred[x]`; `agent.role` is required with one coding from [`ahd-signer-role-vs`](ValueSet-ahd-signer-role-vs.html) (`datasubject` or `legal`); elements excluded by the profile, for example `recorded`, `signature` and `agent.type`, must be absent.
+- `target` must reference the signed resource (`AHD-020`). The Provenance patient must be the PET's patient (`AHD-021`) or the trusted person's patient (`AHD-046`). Missing trusted-person signature data gives `AHD-073`.
+- `agent.who` must be a permitted signer (`AHD-060`): for a PET the patient, or the witness named on the PET with `onBehalfOf` the patient (`AHD-061`); for a trusted person the trusted person.
+- A paper-signed PET carries `ahd-signed-digitally` = `false` and a healthcare worker author; see [PET confirmation](#pet-confirmation).
+
+## Digital signing
+
+Digital PET confirmation and invitation acceptance receive an ASiC-E container in `signedBinary`. The Binary declares [`ahd-signed-binary`](StructureDefinition-ahd-signed-binary.html) for a PET or [`ahd-trustee-signed-binary`](StructureDefinition-ahd-trustee-signed-binary.html) for a trusted person (`AHD-004` when missing, `AHD-005` when another; checked before the PET or invitation is looked up). `Binary.contentType` must be `application/vnd.etsi.asic-e+zip` (fixed by the profile; `AHD-035` otherwise). The service verifies the container's signatures through the upTIS signature validation service; an unreachable or failing validation service gives `AHD-003`.
+
+The container is rejected with `AHD-055` when it has no signature, an invalid or unverifiable signature, cannot be read, is larger than 10 MiB, holds more than 100 zip entries, or does not hold exactly the expected resource plus at most one PDF. The data file that is not a PDF is the signed resource (the QuestionnaireResponse or the RelatedPerson). The optional PDF is the rendering the person signed; it is stored with the container and not interpreted.
+
+Every signer must be the person themself: the PET's patient for a PET (`AHD-078`), the invited trusted person for an invitation (`AHD-079`). The signer is the Estonian personal code in the certificate subject `serialNumber` (`PNOEE-{code}`), compared over the person's MPI-linked identities. A co-signature by anyone else, or a certificate without an Estonian personal code, fails the rule. A signature whose certificate has no subject `serialNumber` (an e-seal) is not reported by the validation service and is not checked. A container whose only signatures are such e-seals gives `AHD-003`.
+
+The signed resource must declare its profile (`ahd-content` or `ahd-trustee`; `AHD-004` when missing, `AHD-005` when another) and is validated against it (HTTP 400 with the validation issues). A signed PET must carry `ahd-signed-digitally` = `true` (`AHD-055` otherwise) and `status` `in-progress` or `completed` (`AHD-035` otherwise). A signed trusted person need not carry the PET reference, the status extension or `active`; the acceptance sets them.
+
+The signing time is taken from the signature (the trusted OCSP or timestamp time, otherwise the claimed time) and becomes `occurredDateTime` of the generated Provenance. For a PET it must not precede the counselling decision (`AHD-040`, also when the signature has no time). For an invitation, a signature without a time gets the server time. The verified container is stored in the same transaction as the confirmed resource; when storing it fails, the request fails with `AHD-003` and nothing is confirmed.
+
+## Common rules
+
+- Read, search, create, update, delete and operations are authorized independently. A resource visible to one caller is not automatically visible to another.
+- Patient references are resolved against the caller's session and MPI identities, linked identities included. A request body cannot grant access to another patient (`AHD-037`).
+- A healthcare worker session with a patient context (the patient opened in the session) reads, searches, deletes and cancels only that patient's PET, counselling decisions, invitations, trusted persons, witness and signature data, over the persons linked to the patient in MPI; another patient's data answers `403` `AHD-037`, as on the writes, except `RelatedPerson/$confirm`, which answers `AHD-071`. A healthcare worker session without a patient context is not compared.
+- The person type, age and legal capacity of the PET patient, the witness and the invitation recipient are read from the person's primary MPI record. When the person has linked identities and MPI names no unique primary record, the request fails with `AHD-003` and nothing is stored. An empty legal-status answer counts as full legal capacity.
+- A healthcare worker author is stored and returned with the version of the PractitionerRole: `QuestionnaireResponse.author`, `Observation.performer` and `Task.requester` come back as `PractitionerRole/{id}/_history/{version}`, also when the request sent no version. A version named in the request is stored unchanged; otherwise the role's current SPD version is stored. A stored reference without a version is returned as stored. This applies to POST and PUT `QuestionnaireResponse`, `$complete`, `$validate`, POST `Observation` and POST `Task`:
+  - a `_history` part that is not an integer, or a version outside 1–32767, is rejected with `AHD-035`;
+  - a patient reference must not have a `_history` part (`AHD-035`);
+  - when SPD returns no numeric version for the role, the request fails with `AHD-003`.
+- Confirmation and cancellation create new versions; signed versions are never rewritten.
+- Successful create returns HTTP 201 with `Location`; update and read return HTTP 200. Successful delete returns HTTP 204 without a body; successful `$cancel` returns HTTP 200 without a body.
+- When the patient named in the request cannot be resolved to an Estonian or foreign personal code in MPI, the request fails with `AHD-083`.
+- Question-level PET errors (`AHD-032`, `AHD-048` to `AHD-054`, `AHD-082`) carry `issue.expression` with the FHIRPath of the question, for example `QuestionnaireResponse.repeat(item | answer.item).where(linkId='pet-indication')`. A single quote or backslash in a `linkId` is escaped with a backslash. For a missing mandatory answer (`AHD-054`) the item is not in the response, so the client uses the `linkId` in the path.
+
+## Errors
+
+Invalid input and failed business rules return an `OperationOutcome`. `issue.details.coding.code` is the error code (system `https://ahd.tehik.ee/issue`); clients must evaluate the HTTP status and the code, not the text. Unexpected failures, including failures inside the FHIR framework, return HTTP 500 `AHD-001` without technical detail. A partner-service failure returns `AHD-003` naming the partner service and, when available, the partner's own error code and text. `AHD-009` and `AHD-038` also occur as warnings of a successful response, see [Response warnings](#response-warnings).
+
+<!-- DECISION(client): the full code table is published here. If the client publishes the codes as a CodeSystem, replace the table with a link to it and keep the paragraphs before and after the table. -->
+
+| Code | HTTP | Meaning |
+| --- | --- | --- |
+| `AHD-001` | 500 | Internal server error. |
+| `AHD-003` | 500 | Partner service request failed. |
+| `AHD-004` | 400 | FHIR profile is missing on the resource. |
+| `AHD-005` | 400 | FHIR profile is not supported for the resource. |
+| `AHD-006` | 400 | Mandatory parameter is missing. |
+| `AHD-007` | 400 | Parameter is not allowed. |
+| `AHD-008` | 400 | Parameter allows only one value. |
+| `AHD-009` | 403 / warning | Patient's health record is closed. In a search Bundle it is a warning. |
+| `AHD-010` | 404 | PET not found. |
+| `AHD-011` | 400 | A pre-filled or confirmed PET already exists for the patient. |
+| `AHD-012` | 400 | PET status does not allow the change. |
+| `AHD-013` | 400 | No positive counselling decision. |
+| `AHD-014` | 400 | PET references the wrong questionnaire. |
+| `AHD-015` | 400 | No valid PET questionnaire. |
+| `AHD-016` | 400 | Patient must be an adult. |
+| `AHD-017` | 400 | Patient's age is unknown. |
+| `AHD-018` | 400 | Patient must have full legal capacity. |
+| `AHD-019` | 400 | Patient must not change when the PET is modified. |
+| `AHD-020` | 400 | Provenance target reference is not valid. |
+| `AHD-021` | 400 | Provenance patient differs from the PET patient. |
+| `AHD-022` | 400 | A witness is allowed only with a healthcare worker author. |
+| `AHD-023` | 400 | Witness must be an adult. |
+| `AHD-024` | 400 | Witness must have full legal capacity. |
+| `AHD-025` | 400 | Witness cannot be the PET author. |
+| `AHD-026` | 400 | Witness cannot be the PET patient. |
+| `AHD-027` | 400 | Witness not found. |
+| `AHD-028` | 400 | Patient must have an Estonian personal code. |
+| `AHD-029` | 400 | Patient cannot be an unknown person. |
+| `AHD-030` | 400 | Signing method is missing on confirmation. |
+| `AHD-031` | 400 | A healthcare worker author must not choose digital signing. |
+| `AHD-032` | 400 | Answer is shorter than the questionnaire item's `minLength`. |
+| `AHD-033` | 400 | PET status does not allow deletion. |
+| `AHD-034` | 404 | Trusted person not found. |
+| `AHD-035` | 400 | Invalid parameter or element value; the text lists the allowed values. |
+| `AHD-036` | 404 | Patient not found in MPI. |
+| `AHD-037` | 403 | Authorization error. |
+| `AHD-038` | warning | Translation is missing; the Estonian text is returned. |
+| `AHD-039` | 400 | A patient author must choose digital signing. |
+| `AHD-040` | 400 | Signing time precedes the counselling decision. |
+| `AHD-041` | 400 | Patient cannot be their own trusted person. |
+| `AHD-042` | 400 | Counselling decision time is in the future. |
+| `AHD-043` | 400 | PET status does not allow cancellation. |
+| `AHD-044` | 400 | A positive counselling decision already exists. |
+| `AHD-045` | 400 | Invitation recipient not found. |
+| `AHD-046` | 400 | Signature patient differs from the trusted person's patient. |
+| `AHD-047` | 404 | Counselling decision not found. |
+| `AHD-048` | 400 | Answer does not match the questionnaire structure. |
+| `AHD-049` | 400 | Question does not allow multiple answers. |
+| `AHD-050` | 400 | Read-only answer cannot be changed or deleted. |
+| `AHD-051` | 400 | Answer does not match the questionnaire value set. |
+| `AHD-052` | 400 | Answer does not match the questionnaire value type. |
+| `AHD-053` | 400 | `enableWhen` condition of the question is not fulfilled. |
+| `AHD-054` | 400 | Mandatory answer is missing. |
+| `AHD-055` | 400 | Signature is missing or invalid. |
+| `AHD-056` | 400 | The latest counselling decision is not positive. |
+| `AHD-057` | 400 | Counselling decision status does not allow cancellation. |
+| `AHD-058` | 400 | Counselling decision is linked to a PET. |
+| `AHD-059` | 403 | Counselling decision was registered by another organisation. |
+| `AHD-060` | 400 | Signer is not a permitted person. |
+| `AHD-061` | 400 | `onBehalfOf` reference is missing or invalid. |
+| `AHD-062` | 400 | Patient has no confirmed PET. |
+| `AHD-063` | 400 | Patient already has a trusted person. |
+| `AHD-064` | 400 | A pending invitation already exists. |
+| `AHD-065` | 400 | Trusted person does not meet the requirements. |
+| `AHD-066` | 400 | Trusted person not found in MPI. |
+| `AHD-067` | 400 | Trusted person must be an adult. |
+| `AHD-068` | 400 | Invitation status does not allow deletion. |
+| `AHD-069` | 400 | Trusted person has no phone number or e-mail address. |
+| `AHD-070` | 404 | Invitation not found. |
+| `AHD-071` | 400 | Trusted person differs between the invitation and the RelatedPerson. |
+| `AHD-072` | 400 | Encounter not found. |
+| `AHD-073` | 400 | Trusted-person signature data is missing. |
+| `AHD-074` | 400 | Mandatory operation parameter is missing. |
+| `AHD-075` | 400 | Exactly one of two operation parameters must be given. |
+| `AHD-076` | 400 | Reason of a negative decision is too short. |
+| `AHD-077` | 400 | A later negative counselling decision exists. |
+| `AHD-078` | 400 | Digital signer is not the PET patient. |
+| `AHD-079` | 400 | Digital signer is not the trusted person. |
+| `AHD-080` | 404 | Witness not found. |
+| `AHD-081` | 400 | Witness belongs to another patient. |
+| `AHD-082` | 400 | Confirmation statement is not confirmed. |
+| `AHD-083` | 400 | Patient cannot be resolved to a personal code in MPI. |
+| `TERM-004` | 500 | A PET answer has no display in any language (read, `$pdf`). |
+| `TERM-008` | error in a search Bundle | Answer code not found in TERM; the PET search leaves out the PETs that carry it. |
+
+`TERM-004` and `TERM-008` are codes of the terminology client, not of the PET service catalogue. The service returns them in `issue.details.coding.code` with the same system `https://ahd.tehik.ee/issue`. `TERM-004` is returned in the error OperationOutcome (severity `error`, code `exception`). `TERM-008` is returned only by `GET /QuestionnaireResponse`, in the `issues` OperationOutcome of the HTTP 200 search Bundle (severity `error`, code `not-found`); see [Response warnings](#response-warnings).
+
+The framework codes `FEST_019` (a modifier that the parameter does not support) and `FEST_021` (an unparseable body) are returned with HTTP 400.
+
+## Endpoint-to-example map
+
+| Endpoint | Request example | Success response | Important rule |
+| --- | --- | --- | --- |
+| `GET /QuestionnaireResponse/{id}` | [Read request](#example-read) | [QuestionnaireResponse](#example-qr-resource) | Current version. |
+| `GET /QuestionnaireResponse/{id}/_history/{versionId}` | [Version-read request](#example-vread) | [QuestionnaireResponse](#example-qr-resource) | Both ids are required. |
+| `POST /QuestionnaireResponse` | [Create PET](#example-qr-write) | [QuestionnaireResponse](#example-qr-resource) | Creates only an `in-progress` PET. |
+| `PUT /QuestionnaireResponse/{id}` | [Update PET](#example-qr-write) | [QuestionnaireResponse](#example-qr-resource) | Path and body ids must match. |
+| `DELETE /QuestionnaireResponse/{id}` | [Delete request](#example-delete) | [No-content response](#example-no-content) | Only a pre-filled PET. |
+| `GET /QuestionnaireResponse` | [PET search](#example-qr-search) | [Search Bundle](#example-qr-search-result) | Requires `patient` or `_id`. |
+| `POST /QuestionnaireResponse/$complete` | [Paper completion](#example-paper-complete) | [Paper completion Parameters](#example-qr-paper-complete-result) | New PET; exactly one `bundle` or `signedBinary`. |
+| `POST /QuestionnaireResponse/{id}/$complete` | [Digital completion](#example-digital-complete) | [Digital completion Parameters](#example-qr-digital-complete-result) | Existing PET; exactly one `bundle` or `signedBinary`. |
+| `GET /QuestionnaireResponse/$pdf` | [PDF request](#example-pdf) | [PDF Binary](#example-pdf-result) | Exactly one of `_id`, `patient` or `patient.identifier`. |
+| `POST /QuestionnaireResponse/$pdf` | [PDF request with Parameters](#example-pdf-post) | [PDF Binary](#example-pdf-result) | Only this form takes `questionnaireResponse`. |
+| `POST /QuestionnaireResponse/$validate` | [Validate PET](#example-validate) | [Validation result](#example-validate-result) | HTTP 200 also when a content check fails. |
+| `POST /QuestionnaireResponse/{id}/$cancel` | [Cancel request](#example-cancel) | [Empty success](#example-empty-success) | No input parameters. |
+| `POST /Observation` | [Create decision](#example-observation-write) | [Observation](#example-observation-resource) | Physician only. |
+| `GET /Observation` | [Decision search](#example-observation-search) | [Observation Bundle](#example-observation-search-result) | `patient` is mandatory. |
+| `POST /Observation/{id}/$cancel` | [Cancel request](#example-cancel) | [Empty success](#example-empty-success) | No input parameters. |
+| `POST /Task` | [Create invitation](#example-task-write) | [Task](#example-task-resource) | Patient and the recipient's personal code are required. |
+| `GET /Task` | [Invitation search](#example-task-search) | [Task Bundle](#example-task-search-result) | Required parameters depend on the caller. |
+| `DELETE /Task/{id}` | [Delete request](#example-delete) | [No-content response](#example-no-content) | Only a `requested` invitation. |
+| `POST /Task/{id}/$complete` | [Accept invitation](#example-task-complete) | [Acceptance Parameters](#example-task-complete-result) | Signer must be the recipient. |
+| `POST /Task/{id}/$reject` | [Reject invitation](#example-task-reject) | [Rejection Parameters](#example-task-reject-result) | No input parameters. |
+| `GET /RelatedPerson/{id}` | [Trusted-person read](#example-related-person-read) | [RelatedPerson](#example-related-person-resource) | Caller must be entitled to the patient. |
+| `GET /RelatedPerson` | [Trusted-person search](#example-related-person-search) | [RelatedPerson Bundle](#example-related-person-search-result) | Required parameters depend on the caller. |
+| `GET /RelatedPerson/{witness id}` | [Witness read](#example-witness-read) | [RelatedPerson](#example-witness-resource) | No version read. |
+| `DELETE /RelatedPerson/{id}` | [Delete request](#example-delete) | [No-content response](#example-no-content) | PET and authorization rules apply. |
+| `POST /RelatedPerson/$confirm` | [Paper confirmation](#example-related-person-confirm) | [Confirmation Parameters](#example-related-person-confirm-result) | Physician, dentist, nurse or midwife; exactly one `bundle`. |
+| `GET /Patient?_id={id}`, `GET /Patient/{id}` | [Patient read](#example-patient-read) | [Patient](#example-patient-resource) | A PET must exist; caller must be entitled to the patient. The search returns the same Patient as its one entry. |
+| `GET /Provenance` | [Provenance search](#example-provenance-search) | [Provenance Bundle](#example-provenance-search-result) | Requires `target` or `_id`. |
+| `GET /OperationDefinition` | [Operation definition search](#example-operation-definition-search) | [OperationDefinition Bundle](#example-operation-definition-search-result) | No token required. |
+| `GET /OperationDefinition/{id}` | [Operation definition read](#example-operation-definition-read) | [OperationDefinition](#example-operation-definition-resource) | No token required; version 1 only. |
+| Any failed request | – | [Error response](#example-operation-outcome) | Evaluate the HTTP status and `issue.details.coding`. |
 
 ## Request and response examples
 
-The examples below are trimmed, illustrative excerpts. Production request bodies must conform to the linked profiles, and requests must include the environment-specific authorization and tracing headers.
+The JSON examples are complete FHIR resources that satisfy the mandatory elements of the PET profiles. Answers (`item`) are omitted. Identifiers and headers are illustrative.
 
-### Search PETs
+<!-- DECISION(client): personal codes in the examples are the illustrative values used by the service documentation; the client may replace them with a placeholder or a test person of the IG examples. -->
+
+<a id="example-read"></a>
+### Read and version-read requests
 
 ```http
-GET /ahd/fhir/QuestionnaireResponse?patient=Patient/123&status=completed&_count=20&_sort=-_lastUpdated&_revinclude=Provenance:target HTTP/1.1
+GET /ahd/fhir/QuestionnaireResponse/ahd123 HTTP/1.1
 Accept: application/fhir+json
 ```
 
+<a id="example-vread"></a>
+```http
+GET /ahd/fhir/QuestionnaireResponse/ahd123/_history/2 HTTP/1.1
+Accept: application/fhir+json
+```
+
+A read with `Prefer: return=OperationOutcome` returns the [response warnings](#response-warnings) instead of the resource:
+
+```http
+GET /ahd/fhir/QuestionnaireResponse/ahd123 HTTP/1.1
+Accept: application/fhir+json
+Accept-Language: en
+Prefer: return=OperationOutcome
+```
+
+<a id="example-read-warnings"></a>
 ```json
 {
-  "resourceType": "Bundle",
-  "type": "searchset",
-  "total": 1,
-  "entry": [
-    {
-      "fullUrl": "https://example.test/ahd/fhir/QuestionnaireResponse/ahd123",
-      "resource": {
-        "resourceType": "QuestionnaireResponse",
-        "id": "ahd123",
-        "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-content"] },
-        "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
-        "status": "completed",
-        "subject": { "reference": "Patient/123" },
-        "author": { "reference": "Patient/123" },
-        "language": "et"
-      },
-      "search": { "mode": "match" }
-    },
-    {
-      "resource": {
-        "resourceType": "Provenance",
-        "id": "ahd456",
-        "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-signature-provenance"] },
-        "target": [{ "reference": "QuestionnaireResponse/ahd123/_history/2" }],
-        "occurredDateTime": "2026-08-31T10:05:00Z",
-        "patient": { "reference": "Patient/123" },
-        "agent": [{
-          "role": [{ "coding": [{
-            "system": "http://terminology.hl7.org/CodeSystem/extra-security-role-type",
-            "code": "datasubject"
-          }] }],
-          "who": { "reference": "Patient/123" }
-        }]
-      },
-      "search": { "mode": "include" }
+  "resourceType": "OperationOutcome",
+  "id": "ahd123",
+  "text": {
+    "status": "generated",
+    "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">AHD-038: Translation for code https://fhir.ee/CodeSystem/eelistatud-suremispaik|kodu is missing; the Estonian text is returned in QuestionnaireResponse/ahd123</div>"
+  },
+  "issue": [{
+    "severity": "warning",
+    "code": "informational",
+    "details": {
+      "coding": [{ "system": "https://ahd.tehik.ee/issue", "code": "AHD-038" }],
+      "text": "Translation for code https://fhir.ee/CodeSystem/eelistatud-suremispaik|kodu is missing; the Estonian text is returned in QuestionnaireResponse/ahd123"
     }
-  ]
+  }]
 }
 ```
 
-### Create a pre-filled PET
+<a id="example-qr-write"></a>
+### Create or update a pre-filled PET
 
-```http
-POST /ahd/fhir/QuestionnaireResponse HTTP/1.1
-Content-Type: application/fhir+json
+Use `POST /QuestionnaireResponse` without `id` to create. Use `PUT /QuestionnaireResponse/ahd123` with the matching `id` to update.
 
+```json
 {
   "resourceType": "QuestionnaireResponse",
-  "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-content"] },
+  "id": "ahd123",
+  "meta": {
+    "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-content"]
+  },
   "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
   "status": "in-progress",
   "subject": { "reference": "Patient/123" },
@@ -282,52 +613,166 @@ Content-Type: application/fhir+json
 }
 ```
 
-```http
-HTTP/1.1 201 Created
-Content-Type: application/fhir+json
-Location: /ahd/fhir/QuestionnaireResponse/ahd123/_history/1
+<a id="example-qr-resource"></a>
+Create returns HTTP 201 with `Location`; update, read and version-read return HTTP 200. The body is the stored resource:
+
+```json
+{
+  "resourceType": "QuestionnaireResponse",
+  "id": "ahd123",
+  "meta": {
+    "versionId": "2",
+    "lastUpdated": "2026-08-31T10:01:00+03:00",
+    "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-content"]
+  },
+  "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
+  "status": "in-progress",
+  "subject": { "reference": "Patient/123" },
+  "author": { "reference": "Patient/123" },
+  "language": "et"
+}
 ```
 
-The response body is the stored `QuestionnaireResponse` with its assigned id, version and update time.
-
-### Confirm a digitally signed PET
+<a id="example-delete"></a>
+### Delete requests
 
 ```http
-POST /ahd/fhir/QuestionnaireResponse/ahd123/$complete HTTP/1.1
-Content-Type: application/fhir+json
+DELETE /ahd/fhir/QuestionnaireResponse/ahd123 HTTP/1.1
+```
 
+The same request shape applies to `Task/{id}` and `RelatedPerson/{id}`.
+
+<a id="example-no-content"></a>
+```http
+HTTP/1.1 204 No Content
+```
+
+<a id="example-qr-search"></a>
+### Search PETs
+
+```http
+GET /ahd/fhir/QuestionnaireResponse?patient=Patient/123&status=completed&_count=20&_sort=-_lastUpdated&_revinclude=Provenance:target HTTP/1.1
+Accept: application/fhir+json
+```
+
+<a id="example-qr-search-result"></a>
+```json
 {
-  "resourceType": "Parameters",
-  "parameter": [{
-    "name": "signedBinary",
+  "resourceType": "Bundle",
+  "type": "searchset",
+  "total": 1,
+  "entry": [{
+    "fullUrl": "https://example.test/ahd/fhir/QuestionnaireResponse/ahd123",
     "resource": {
-      "resourceType": "Binary",
-      "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-signed-binary"] },
-      "contentType": "application/vnd.etsi.asic-e+zip",
-      "data": "UEsDBBQAAAAAALR8IV2KIflFHwAAAB8AAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQuZXRzaS5hc2ljLWUremlwUEsDBBQAAAAIALR8IV2zYavh6wAAAJgBAAAaAAAAcXVlc3Rpb25uYWlyZXJlc3BvbnNlLmpzb26UkDFPwzAUhP/LzW7SwuYN1IGRAlvVwSSXxMi10+dnRBXy35E3kJAQ693pO90tEOZUpOPLdSYsDoVZfYrReeET85xiJgx8Dws39bubWxicqQ52wSxp8IGwR0yqc7ZtO0xeGrJ1U98+q5ROi3DPwUdfuVXfdCkqo+K0GvBDGbNPEfa4oEiA/Rcr+zGy3/R+9OpCuMLg3YXC+5QCXYRVKVxPBpfvy34puQjbH+s3dw/7z12zbbYwyOq0ZFh06TwHKvsqltc3dlqfEA4Uxq6SH516Rm3rV6uBKzol+SMUXByLG6tDxfoFAAD//wMAUEsBAhQAFAAAAAAAtHwhXYoh+UUfAAAAHwAAAAgAAAAAAAAAAAAAAAAAAAAAAG1pbWV0eXBlUEsBAhQAFAAAAAgAtHwhXbNhq+HrAAAAmAEAABoAAAAAAAAAAAAAAAAARQAAAHF1ZXN0aW9ubmFpcmVyZXNwb25zZS5qc29uUEsFBgAAAAACAAIAfgAAAGgBAAAAAA=="
-    }
+      "resourceType": "QuestionnaireResponse",
+      "id": "ahd123",
+      "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-content"] },
+      "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
+      "status": "completed",
+      "subject": { "reference": "Patient/123" },
+      "author": { "reference": "Patient/123" },
+      "language": "et"
+    },
+    "search": { "mode": "match" }
+  }, {
+    "fullUrl": "https://example.test/ahd/fhir/Provenance/ahd456",
+    "resource": {
+      "resourceType": "Provenance",
+      "id": "ahd456",
+      "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-signature-provenance"] },
+      "target": [{ "reference": "QuestionnaireResponse/ahd123/_history/2" }],
+      "occurredDateTime": "2026-08-31T10:05:00Z",
+      "patient": { "reference": "Patient/123" },
+      "agent": [{
+        "role": [{ "coding": [{
+          "system": "http://terminology.hl7.org/CodeSystem/extra-security-role-type",
+          "code": "datasubject"
+        }] }],
+        "who": { "reference": "Patient/123" }
+      }],
+      "entity": [{ "role": "source", "what": { "reference": "Binary/ahd789" } }]
+    },
+    "search": { "mode": "include" }
   }]
 }
 ```
 
-Digital confirmation returns the completed PET, signing Provenance, and stored ASiC-E
-Binary references:
+A search with `Accept-Language: en` whose displays were partly returned in Estonian carries the [response warnings](#response-warnings) in `issues`:
+
+<a id="example-search-warnings"></a>
+```json
+{
+  "resourceType": "Bundle",
+  "type": "searchset",
+  "total": 1,
+  "entry": [{
+    "fullUrl": "https://example.test/ahd/fhir/QuestionnaireResponse/ahd123",
+    "resource": {
+      "resourceType": "QuestionnaireResponse",
+      "id": "ahd123",
+      "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-content"] },
+      "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
+      "status": "completed",
+      "subject": { "reference": "Patient/123" },
+      "author": { "reference": "Patient/123" },
+      "language": "en"
+    },
+    "search": { "mode": "match" }
+  }],
+  "issues": {
+    "resourceType": "OperationOutcome",
+    "text": {
+      "status": "generated",
+      "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">AHD-038: Translation for code https://fhir.ee/CodeSystem/eelistatud-suremispaik|kodu is missing; the Estonian text is returned in QuestionnaireResponse/ahd123</div>"
+    },
+    "issue": [{
+      "severity": "warning",
+      "code": "informational",
+      "details": {
+        "coding": [{ "system": "https://ahd.tehik.ee/issue", "code": "AHD-038" }],
+        "text": "Translation for code https://fhir.ee/CodeSystem/eelistatud-suremispaik|kodu is missing; the Estonian text is returned in QuestionnaireResponse/ahd123"
+      }
+    }]
+  }
+}
+```
+
+<a id="example-pdf"></a>
+### Render a PET as PDF
+
+```http
+GET /ahd/fhir/QuestionnaireResponse/$pdf?_id=ahd123 HTTP/1.1
+Accept: application/fhir+json
+Accept-Language: en
+```
+
+<a id="example-pdf-post"></a>
+The `POST` form takes the same parameters in a `Parameters` body; see [PET printouts for signing](#pet-printouts-for-signing) for `forSigning`, `trusteeIdentifier` and `questionnaireResponse`:
 
 ```json
 {
   "resourceType": "Parameters",
   "parameter": [
-    { "name": "questionnaireResponse", "valueReference": { "reference": "QuestionnaireResponse/ahd123/_history/2" } },
-    { "name": "provenance", "valueReference": { "reference": "Provenance/ahd456/_history/1" } },
-    { "name": "signedBinary", "valueReference": { "reference": "Binary/ahd789/_history/1" } }
+    { "name": "_id", "valueString": "ahd123" }
   ]
 }
 ```
 
-For a new paper-signed PET, call the type-level `/QuestionnaireResponse/$complete`
-operation and supply the profile-conformant collection Bundle. Either endpoint accepts
-exactly one `bundle` or `signedBinary`; the endpoint determines whether the PET is new
-or existing, while the parameter determines the signing variant:
+<a id="example-pdf-result"></a>
+HTTP 200 returns a `Binary` with the PDF in `data` (shortened here):
+
+```json
+{
+  "resourceType": "Binary",
+  "contentType": "application/pdf",
+  "data": "JVBERi0xLjcK"
+}
+```
+
+<a id="example-paper-complete"></a>
+### Confirm a paper-signed PET
+
+`POST /ahd/fhir/QuestionnaireResponse/$complete`. A physician confirms a PET written by a healthcare worker; the patient signs on paper.
 
 ```json
 {
@@ -344,12 +789,15 @@ or existing, while the parameter determines the signing variant:
           "fullUrl": "urn:uuid:11111111-1111-4111-8111-111111111111",
           "resource": {
             "resourceType": "QuestionnaireResponse",
-            "id": "ahd123",
             "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-content"] },
+            "extension": [{
+              "url": "https://fhir.ee/ahd/StructureDefinition/ahd-signed-digitally",
+              "valueBoolean": false
+            }],
             "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
             "status": "completed",
             "subject": { "reference": "Patient/123" },
-            "author": { "reference": "Patient/123" },
+            "author": { "reference": "PractitionerRole/77" },
             "language": "et"
           }
         },
@@ -377,41 +825,79 @@ or existing, while the parameter determines the signing variant:
 }
 ```
 
-Paper confirmation returns only the completed PET and signing Provenance references:
+<a id="example-digital-complete"></a>
+### Confirm a digitally signed PET
+
+`POST /ahd/fhir/QuestionnaireResponse/ahd123/$complete`. The example container is structural only: an ASiC-E whose single data file is the digitally signed QuestionnaireResponse, without a verifiable signature, so posting it as-is returns `AHD-055`. A real request needs a container signed with an ID card (or, in a test environment, with a test ID).
+
+```json
+{
+  "resourceType": "Parameters",
+  "parameter": [{
+    "name": "signedBinary",
+    "resource": {
+      "resourceType": "Binary",
+      "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-signed-binary"] },
+      "contentType": "application/vnd.etsi.asic-e+zip",
+      "data": "UEsDBBQAAAAAALR8IV2KIflFHwAAAB8AAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQuZXRzaS5hc2ljLWUremlwUEsDBBQAAAAIALR8IV2zYavh6wAAAJgBAAAaAAAAcXVlc3Rpb25uYWlyZXJlc3BvbnNlLmpzb26UkDFPwzAUhP/LzW7SwuYN1IGRAlvVwSSXxMi10+dnRBXy35E3kJAQ693pO90tEOZUpOPLdSYsDoVZfYrReeET85xiJgx8Dws39bubWxicqQ52wSxp8IGwR0yqc7ZtO0xeGrJ1U98+q5ROi3DPwUdfuVXfdCkqo+K0GvBDGbNPEfa4oEiA/Rcr+zGy3/R+9OpCuMLg3YXC+5QCXYRVKVxPBpfvy34puQjbH+s3dw/7z12zbbYwyOq0ZFh06TwHKvsqltc3dlqfEA4Uxq6SH516Rm3rV6uBKzol+SMUXByLG6tDxfoFAAD//wMAUEsBAhQAFAAAAAAAtHwhXYoh+UUfAAAAHwAAAAgAAAAAAAAAAAAAAAAAAAAAAG1pbWV0eXBlUEsBAhQAFAAAAAgAtHwhXbNhq+HrAAAAmAEAABoAAAAAAAAAAAAAAAAARQAAAHF1ZXN0aW9ubmFpcmVyZXNwb25zZS5qc29uUEsFBgAAAAACAAIAfgAAAGgBAAAAAA=="
+    }
+  }]
+}
+```
+
+<a id="example-qr-paper-complete-result"></a>
+Paper confirmation returns references to the confirmed PET and its signature Provenance. A type-level confirmation creates a new PET with its own id, version 1; an id in the submitted PET is not used:
 
 ```json
 {
   "resourceType": "Parameters",
   "parameter": [
-    { "name": "questionnaireResponse", "valueReference": { "reference": "QuestionnaireResponse/ahd123/_history/1" } },
-    { "name": "provenance", "valueReference": { "reference": "Provenance/ahd456/_history/1" } }
+    { "name": "questionnaireResponse", "valueReference": { "reference": "QuestionnaireResponse/ahd124/_history/1" } },
+    { "name": "provenance", "valueReference": { "reference": "Provenance/ahd455/_history/1" } }
   ]
 }
 ```
 
-### Cancel a PET
+<a id="example-qr-digital-complete-result"></a>
+Digital confirmation also returns the stored ASiC-E Binary reference. An instance-level confirmation creates the next PET version:
 
-```http
-POST /ahd/fhir/QuestionnaireResponse/ahd123/$cancel HTTP/1.1
-Content-Type: application/fhir+json
+```json
+{
+  "resourceType": "Parameters",
+  "parameter": [
+    { "name": "questionnaireResponse", "valueReference": { "reference": "QuestionnaireResponse/ahd123/_history/2" } },
+    { "name": "provenance", "valueReference": { "reference": "Provenance/ahd456/_history/1" } },
+    { "name": "signedBinary", "valueReference": { "reference": "Binary/ahd789/_history/1" } }
+  ]
+}
+```
 
+<a id="example-cancel"></a>
+### Cancel a PET or a counselling decision
+
+`POST /ahd/fhir/QuestionnaireResponse/ahd123/$cancel` or `POST /ahd/fhir/Observation/ahd500/$cancel`.
+
+<!-- DECISION(fis): the service accepts the request without a body or with an empty Parameters resource (the same for Task $reject). The decision may add a recommendation to always send an empty Parameters body. -->
+
+Both `$cancel` operations take no input parameters; the request may be sent without a body or with an empty `Parameters` resource:
+
+```json
 {
   "resourceType": "Parameters"
 }
 ```
 
+<a id="example-empty-success"></a>
+The operation returns HTTP 200 with an empty body after creating an `entered-in-error` version of the PET or of the counselling decision.
+
 ```http
 HTTP/1.1 200 OK
 ```
 
-The operation creates a new `QuestionnaireResponse` version with status `entered-in-error` and returns an empty body.
-
+<a id="example-observation-write"></a>
 ### Register a counselling decision
 
-```http
-POST /ahd/fhir/Observation HTTP/1.1
-Content-Type: application/fhir+json
-
+```json
 {
   "resourceType": "Observation",
   "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-counseling-result"] },
@@ -424,21 +910,129 @@ Content-Type: application/fhir+json
 }
 ```
 
-Successful creation returns HTTP 201 and the stored Observation with its assigned `id` and version metadata.
+<a id="example-observation-resource"></a>
+HTTP 201 returns the stored Observation with its assigned `id` and the versioned `PractitionerRole` reference:
 
-### Search and accept a trusted-person invitation
+```json
+{
+  "resourceType": "Observation",
+  "id": "ahd500",
+  "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-counseling-result"] },
+  "status": "final",
+  "code": { "text": "Luba kinnitada PET" },
+  "subject": { "reference": "Patient/123" },
+  "effectiveInstant": "2026-08-31T10:00:00+03:00",
+  "performer": [{ "reference": "PractitionerRole/77/_history/3" }],
+  "valueBoolean": true
+}
+```
+
+<a id="example-observation-search"></a>
+### Search counselling decisions
 
 ```http
-GET /ahd/fhir/Task?requestedperformer-reference.identifier=https://fhir.ee/sid/pid/est/ni|{national-id}&status=requested HTTP/1.1
+GET /ahd/fhir/Observation?patient=Patient/123&_lastUpdated=ge2026-08-01&last=true HTTP/1.1
 Accept: application/fhir+json
 ```
 
-The response is a searchset Bundle of matching Task resources. To accept an invitation:
+<a id="example-observation-search-result"></a>
+```json
+{
+  "resourceType": "Bundle",
+  "type": "searchset",
+  "total": 1,
+  "entry": [{
+    "resource": {
+      "resourceType": "Observation",
+      "id": "ahd500",
+      "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-counseling-result"] },
+      "status": "final",
+      "code": { "text": "Luba kinnitada PET" },
+      "subject": { "reference": "Patient/123" },
+      "effectiveInstant": "2026-08-31T10:00:00+03:00",
+      "performer": [{ "reference": "PractitionerRole/77/_history/3" }],
+      "valueBoolean": true
+    },
+    "search": { "mode": "match" }
+  }]
+}
+```
+
+<a id="example-task-write"></a>
+### Create a trusted-person invitation
+
+The recipient is given by the Estonian personal code. The service creates the trusted-person record and returns it as `focus` and `requestedPerformer`.
+
+```json
+{
+  "resourceType": "Task",
+  "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/trustee-request-task"] },
+  "status": "requested",
+  "intent": "proposal",
+  "code": { "text": "Usaldusisikuks olemise kinnitamine" },
+  "focus": { "identifier": { "system": "https://fhir.ee/sid/pid/est/ni", "value": "49002010965" } },
+  "for": { "reference": "Patient/123" },
+  "requester": { "reference": "Patient/123" },
+  "requestedPerformer": [{ "reference": { "identifier": { "system": "https://fhir.ee/sid/pid/est/ni", "value": "49002010965" } } }]
+}
+```
+
+<a id="example-task-resource"></a>
+HTTP 201 returns the stored Task:
+
+```json
+{
+  "resourceType": "Task",
+  "id": "ahd321",
+  "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/trustee-request-task"] },
+  "status": "requested",
+  "intent": "proposal",
+  "code": { "text": "Usaldusisikuks olemise kinnitamine" },
+  "focus": { "reference": "RelatedPerson/ahd900" },
+  "for": { "reference": "Patient/123" },
+  "requester": { "reference": "Patient/123" },
+  "requestedPerformer": [{ "reference": { "reference": "RelatedPerson/ahd900" } }]
+}
+```
+
+<a id="example-task-search"></a>
+### Search invitations
 
 ```http
-POST /ahd/fhir/Task/ahd321/$complete HTTP/1.1
-Content-Type: application/fhir+json
+GET /ahd/fhir/Task?requestedperformer-reference=RelatedPerson/ahd900&status=requested HTTP/1.1
+Accept: application/fhir+json
+```
 
+<a id="example-task-search-result"></a>
+```json
+{
+  "resourceType": "Bundle",
+  "type": "searchset",
+  "total": 1,
+  "entry": [{
+    "resource": {
+      "resourceType": "Task",
+      "id": "ahd321",
+      "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/trustee-request-task"] },
+      "status": "requested",
+      "intent": "proposal",
+      "code": { "text": "Usaldusisikuks olemise kinnitamine" },
+      "focus": { "reference": "RelatedPerson/ahd900" },
+      "for": { "reference": "Patient/123" },
+      "requester": { "reference": "Patient/123" },
+      "requestedPerformer": [{ "reference": { "reference": "RelatedPerson/ahd900" } }]
+    },
+    "search": { "mode": "match" }
+  }]
+}
+```
+
+<a id="example-task-complete"></a>
+### Accept an invitation
+
+`POST /ahd/fhir/Task/ahd321/$complete`. The request has the same form as [digital PET confirmation](#example-digital-complete), but the ASiC-E data file is the accepted RelatedPerson and the Binary declares the trusted-person signed-binary profile:
+
+```json
 {
   "resourceType": "Parameters",
   "parameter": [{
@@ -453,26 +1047,193 @@ Content-Type: application/fhir+json
 }
 ```
 
-The result contains version-specific references:
-
+<a id="example-task-complete-result"></a>
 ```json
 {
   "resourceType": "Parameters",
   "parameter": [
     { "name": "task", "valueReference": { "reference": "Task/ahd321/_history/2" } },
-    { "name": "relatedPerson", "valueReference": { "reference": "RelatedPerson/ahd900/_history/1" } },
+    { "name": "relatedPerson", "valueReference": { "reference": "RelatedPerson/ahd900/_history/2" } },
     { "name": "provenance", "valueReference": { "reference": "Provenance/ahd901/_history/1" } },
     { "name": "signedBinary", "valueReference": { "reference": "Binary/ahd902/_history/1" } }
   ]
 }
 ```
 
-### Confirm a paper-signed trusted person
+<a id="example-task-reject"></a>
+### Reject an invitation
+
+<!-- DECISION(fis): as for $cancel, the service accepts $reject without a body or with an empty Parameters resource; the decision may add a recommendation to always send an empty Parameters body. -->
+
+`POST /ahd/fhir/Task/ahd321/$reject` with no input parameters:
+
+```json
+{
+  "resourceType": "Parameters"
+}
+```
+
+<a id="example-task-reject-result"></a>
+```json
+{
+  "resourceType": "Parameters",
+  "parameter": [
+    { "name": "task", "valueReference": { "reference": "Task/ahd321/_history/2" } },
+    { "name": "trustedPerson", "valueReference": { "reference": "RelatedPerson/ahd900/_history/2" } }
+  ]
+}
+```
+
+<a id="example-related-person-read"></a>
+### Read a trusted person
 
 ```http
-POST /ahd/fhir/RelatedPerson/$confirm HTTP/1.1
-Content-Type: application/fhir+json
+GET /ahd/fhir/RelatedPerson/ahd900 HTTP/1.1
+Accept: application/fhir+json
+```
 
+<a id="example-related-person-resource"></a>
+```json
+{
+  "resourceType": "RelatedPerson",
+  "id": "ahd900",
+  "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-trustee"] },
+  "extension": [
+    {
+      "url": "https://fhir.ee/ahd/StructureDefinition/ahd-questionnaire-response-reference",
+      "valueReference": { "reference": "QuestionnaireResponse/ahd123" }
+    },
+    {
+      "url": "https://fhir.ee/ahd/StructureDefinition/ahd-trustee-status",
+      "valueCode": "completed"
+    }
+  ],
+  "active": true,
+  "patient": { "reference": "Patient/123" },
+  "identifier": [{ "system": "https://fhir.ee/sid/pid/est/ni", "value": "49002010965" }],
+  "relationship": [{ "coding": [{ "system": "https://fhir.ee/CodeSystem/olemi-seos", "code": "CON" }] }]
+}
+```
+
+<a id="example-witness-read"></a>
+### Read a PET witness
+
+```http
+GET /ahd/fhir/RelatedPerson/witness123 HTTP/1.1
+Accept: application/fhir+json
+```
+
+<a id="example-witness-resource"></a>
+`meta.versionId`, `meta.lastUpdated`, `identifier`, `name` and `active` come from the witness's MPI record:
+
+```json
+{
+  "resourceType": "RelatedPerson",
+  "id": "witness123",
+  "meta": {
+    "versionId": "2",
+    "lastUpdated": "2026-10-01T10:00:00.000+03:00",
+    "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-witness"]
+  },
+  "extension": [{
+    "url": "https://fhir.ee/ahd/StructureDefinition/ahd-witness-identity",
+    "valueReference": { "reference": "Patient/456" }
+  }],
+  "identifier": [{ "system": "https://fhir.ee/sid/pid/est/ni", "value": "49002010965" }],
+  "active": true,
+  "patient": { "reference": "Patient/123" },
+  "name": [{ "family": "Kask", "given": ["Jaan"] }]
+}
+```
+
+<a id="example-patient-read"></a>
+### Read a PET patient
+
+```http
+GET /ahd/fhir/Patient/123 HTTP/1.1
+Accept: application/fhir+json
+```
+
+Through the FIS gateway use `GET /ahd/fhir/Patient?_id=123&_profile=https://fhir.ee/ahd/StructureDefinition/ahd-patient-for-trustee`; the searchset Bundle holds the same Patient as its one entry.
+
+<a id="example-patient-resource"></a>
+```json
+{
+  "resourceType": "Patient",
+  "id": "123",
+  "meta": {
+    "versionId": "2",
+    "lastUpdated": "2026-10-01T10:00:00.000+03:00",
+    "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-patient-for-trustee"]
+  },
+  "identifier": [{ "system": "https://fhir.ee/sid/pid/est/ni", "value": "49002010965" }],
+  "name": [{ "family": "Tamm", "given": ["Mari"] }]
+}
+```
+
+<a id="example-related-person-search"></a>
+### Search trusted persons
+
+```http
+GET /ahd/fhir/RelatedPerson?patient=Patient/123&active=true&_revinclude=Provenance:target&_profile=https://fhir.ee/ahd/StructureDefinition/ahd-trustee HTTP/1.1
+Accept: application/fhir+json
+```
+
+<a id="example-related-person-search-result"></a>
+```json
+{
+  "resourceType": "Bundle",
+  "type": "searchset",
+  "total": 1,
+  "entry": [{
+    "resource": {
+      "resourceType": "RelatedPerson",
+      "id": "ahd900",
+      "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-trustee"] },
+      "extension": [
+        {
+          "url": "https://fhir.ee/ahd/StructureDefinition/ahd-questionnaire-response-reference",
+          "valueReference": { "reference": "QuestionnaireResponse/ahd123" }
+        },
+        {
+          "url": "https://fhir.ee/ahd/StructureDefinition/ahd-trustee-status",
+          "valueCode": "completed"
+        }
+      ],
+      "active": true,
+      "patient": { "reference": "Patient/123" },
+      "identifier": [{ "system": "https://fhir.ee/sid/pid/est/ni", "value": "49002010965" }],
+      "relationship": [{ "coding": [{ "system": "https://fhir.ee/CodeSystem/olemi-seos", "code": "CON" }] }]
+    },
+    "search": { "mode": "match" }
+  }, {
+    "resource": {
+      "resourceType": "Provenance",
+      "id": "ahd901",
+      "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-trustee-signature-provenance"] },
+      "target": [{ "reference": "RelatedPerson/ahd900/_history/2" }],
+      "occurredDateTime": "2026-08-31T10:05:00Z",
+      "patient": { "reference": "Patient/123" },
+      "agent": [{
+        "role": [{ "coding": [{
+          "system": "http://terminology.hl7.org/CodeSystem/extra-security-role-type",
+          "code": "datasubject"
+        }] }],
+        "who": { "reference": "RelatedPerson/ahd900" }
+      }],
+      "entity": [{ "role": "source", "what": { "reference": "Binary/ahd902" } }]
+    },
+    "search": { "mode": "include" }
+  }]
+}
+```
+
+<a id="example-related-person-confirm"></a>
+### Confirm a paper-signed trusted person
+
+`POST /ahd/fhir/RelatedPerson/$confirm`. A paper confirmation stores the trusted person directly as version 1, with its own signature Provenance:
+
+```json
 {
   "resourceType": "Parameters",
   "parameter": [{
@@ -499,12 +1260,10 @@ Content-Type: application/fhir+json
                 "valueCode": "completed"
               }
             ],
-            "identifier": [{ "system": "https://fhir.ee/sid/pid/est/ni", "value": "49002010965" }],
             "active": true,
             "patient": { "reference": "Patient/123" },
-            "relationship": [{
-              "coding": [{ "system": "https://fhir.ee/CodeSystem/olemi-seos", "code": "CON" }]
-            }]
+            "identifier": [{ "system": "https://fhir.ee/sid/pid/est/ni", "value": "49002010965" }],
+            "relationship": [{ "coding": [{ "system": "https://fhir.ee/CodeSystem/olemi-seos", "code": "CON" }] }]
           }
         },
         {
@@ -531,123 +1290,43 @@ Content-Type: application/fhir+json
 }
 ```
 
-The result contains version-specific references:
-
+<a id="example-related-person-confirm-result"></a>
 ```json
 {
   "resourceType": "Parameters",
   "parameter": [
     { "name": "relatedPerson", "valueReference": { "reference": "RelatedPerson/ahd900/_history/1" } },
-    { "name": "provenance", "valueReference": { "reference": "Provenance/ahd901/_history/1" } }
+    { "name": "provenance", "valueReference": { "reference": "Provenance/ahd903/_history/1" } }
   ]
 }
 ```
 
-### Create and search trusted-person invitations
+<a id="example-provenance-search"></a>
+### Search signature metadata
 
-```http
-POST /ahd/fhir/Task HTTP/1.1
-Content-Type: application/fhir+json
-
-{
-  "resourceType": "Task",
-  "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/trustee-request-task"] },
-  "status": "requested",
-  "intent": "proposal",
-  "code": { "text": "Usaldusisikuks olemise kinnitamine" },
-  "focus": { "reference": "RelatedPerson/ahd900" },
-  "for": { "reference": "Patient/123" },
-  "requester": { "reference": "Patient/123" },
-  "requestedPerformer": [{ "reference": { "reference": "RelatedPerson/ahd900" } }]
-}
-```
-
-HTTP 201 returns the stored Task with its assigned id. A search such as
-`GET /ahd/fhir/Task?requestedperformer-reference=RelatedPerson/ahd900&status=requested`
-returns those resources in a searchset Bundle. Successful rejection returns:
-
-```json
-{
-  "resourceType": "Parameters",
-  "parameter": [
-    { "name": "task", "valueReference": { "reference": "Task/ahd321/_history/2" } },
-    { "name": "trustedPerson", "valueReference": { "reference": "RelatedPerson/ahd900/_history/1" } }
-  ]
-}
-```
-
-### Search trusted persons and signature metadata
-
-```http
-GET /ahd/fhir/RelatedPerson?patient=Patient/123&active=true&_revinclude=Provenance:target&_profile=https://fhir.ee/ahd/StructureDefinition/ahd-trustee HTTP/1.1
-Accept: application/fhir+json
-```
-
-```json
-{
-  "resourceType": "Bundle",
-  "type": "searchset",
-  "total": 1,
-  "entry": [
-    {
-      "resource": {
-        "resourceType": "RelatedPerson",
-        "id": "ahd900",
-        "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-trustee"] },
-        "extension": [
-          {
-            "url": "https://fhir.ee/ahd/StructureDefinition/ahd-questionnaire-response-reference",
-            "valueReference": { "reference": "QuestionnaireResponse/ahd123" }
-          },
-          {
-            "url": "https://fhir.ee/ahd/StructureDefinition/ahd-trustee-status",
-            "valueCode": "completed"
-          }
-        ],
-        "identifier": [{ "system": "https://fhir.ee/sid/pid/est/ni", "value": "49002010965" }],
-        "active": true,
-        "patient": { "reference": "Patient/123" },
-        "relationship": [{
-          "coding": [{ "system": "https://fhir.ee/CodeSystem/olemi-seos", "code": "CON" }]
-        }]
-      },
-      "search": { "mode": "match" }
-    },
-    {
-      "resource": {
-        "resourceType": "Provenance",
-        "id": "ahd901",
-        "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-trustee-signature-provenance"] },
-        "target": [{ "reference": "RelatedPerson/ahd900/_history/1" }],
-        "occurredDateTime": "2026-08-31T10:05:00Z",
-        "patient": { "reference": "Patient/123" },
-        "agent": [{
-          "role": [{ "coding": [{
-            "system": "http://terminology.hl7.org/CodeSystem/extra-security-role-type",
-            "code": "datasubject"
-          }] }],
-          "who": { "reference": "RelatedPerson/ahd900" }
-        }]
-      },
-      "search": { "mode": "include" }
-    }
-  ]
-}
-```
-
-PET signature metadata can be queried by `QuestionnaireResponse` target and include its Binary:
+A PET signature search by target returns the signature of the PET's latest signed version and can include its signed Binary:
 
 ```http
 GET /ahd/fhir/Provenance?target=QuestionnaireResponse/ahd123&_include=Provenance:entity:Binary HTTP/1.1
 Accept: application/fhir+json
 ```
 
-Trusted-person signature metadata can additionally include its RelatedPerson target:
+A search by the signature's own id, for example the `provenance` reference returned by `$complete`, returns that signature also when it belongs to an earlier PET version:
+
+```http
+GET /ahd/fhir/Provenance?_id=ahd456&_include=Provenance:entity:Binary HTTP/1.1
+Accept: application/fhir+json
+```
+
+A trusted-person signature search can also include the target RelatedPerson:
 
 ```http
 GET /ahd/fhir/Provenance?target=RelatedPerson/ahd900&_include=Provenance:entity:Binary&_include=Provenance:target:RelatedPerson HTTP/1.1
 Accept: application/fhir+json
 ```
+
+<a id="example-provenance-search-result"></a>
+Result of the trusted-person signature search above, with both includes:
 
 ```json
 {
@@ -660,7 +1339,7 @@ Accept: application/fhir+json
         "resourceType": "Provenance",
         "id": "ahd901",
         "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-trustee-signature-provenance"] },
-        "target": [{ "reference": "RelatedPerson/ahd900/_history/1" }],
+        "target": [{ "reference": "RelatedPerson/ahd900/_history/2" }],
         "occurredDateTime": "2026-08-31T10:05:00Z",
         "patient": { "reference": "Patient/123" },
         "agent": [{
@@ -683,14 +1362,145 @@ Accept: application/fhir+json
         "data": "UEsDBBQAAAAAAKtiIV2KIflFHwAAAB8AAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi92bmQuZXRzaS5hc2ljLWUremlwUEsDBBQAAAAIAKtiIV2UrmR9KgEAAFwCAAASAAAAcmVsYXRlZHBlcnNvbi5qc29unZHNTsMwEITfZc8JTsuPVF/LGUrLrcrBiidkpdQO9rqiqvLuyGkLCCEkuHlnteNvdo8UEH0KDZ4PA0jTGr0R2BVC9I4KYkuaTGcXVUUF7SCG9JGG4FvuQXpLncgQtVJtx+EKUKazaiMhNZIC7tGyY2Hvsl5KSFEAqseC8CZwkb0jvT1SCj3pP3m9JsRcOMMBZUAcvIv50SLANaCC9qZPWH8I+kifXU1PXw3W5/lsPZtf0zgW/4E6ByyjGEnxgrD0Nn/Y+N3QQ2BprAsyjfAepCUkFDQYYTj5zrg6yWpCyseAE24ZYVpaPETB7gfEyFYNbBWiKMcXDNJ0s6iqeTWrFne3E0TI12bvYsfDZNl4y+7ld/ccZzM1le+x4zLC56zNKeby8YHGeqzHd1BLAQIUABQAAAAAAKtiIV2KIflFHwAAAB8AAAAIAAAAAAAAAAAAAAAAAAAAAABtaW1ldHlwZVBLAQIUABQAAAAIAKtiIV2UrmR9KgEAAFwCAAASAAAAAAAAAAAAAAAAAEUAAAByZWxhdGVkcGVyc29uLmpzb25QSwUGAAAAAAIAAgB2AAAAnwEAAAAA"
       },
       "search": { "mode": "include" }
+    },
+    {
+      "resource": {
+        "resourceType": "RelatedPerson",
+        "id": "ahd900",
+        "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-trustee"] },
+        "extension": [
+          {
+            "url": "https://fhir.ee/ahd/StructureDefinition/ahd-questionnaire-response-reference",
+            "valueReference": { "reference": "QuestionnaireResponse/ahd123" }
+          },
+          {
+            "url": "https://fhir.ee/ahd/StructureDefinition/ahd-trustee-status",
+            "valueCode": "completed"
+          }
+        ],
+        "active": true,
+        "patient": { "reference": "Patient/123" },
+        "identifier": [{ "system": "https://fhir.ee/sid/pid/est/ni", "value": "49002010965" }],
+        "relationship": [{ "coding": [{ "system": "https://fhir.ee/CodeSystem/olemi-seos", "code": "CON" }] }]
+      },
+      "search": { "mode": "include" }
     }
   ]
 }
 ```
 
-## Errors
+<a id="example-operation-definition-search"></a>
+### Read operation definitions
 
-Validation, authorization and business-rule failures are returned as FHIR `OperationOutcome` resources. For example:
+Both requests are answered without a token.
+
+```http
+GET /ahd/fhir/OperationDefinition?_id=ahd-observation-cancel HTTP/1.1
+Accept: application/fhir+json
+```
+
+<a id="example-operation-definition-search-result"></a>
+Without `_id` the Bundle holds every definition; `description` is shortened here:
+
+```json
+{
+  "resourceType": "Bundle",
+  "type": "searchset",
+  "total": 1,
+  "entry": [{
+    "resource": {
+      "resourceType": "OperationDefinition",
+      "id": "ahd-observation-cancel",
+      "url": "https://fhir.ee/ahd/OperationDefinition/ahd-observation-cancel",
+      "version": "1.0.0",
+      "name": "AHDObservationCancel",
+      "title": "Counseling decision cancellation ($cancel)",
+      "status": "active",
+      "kind": "operation",
+      "experimental": false,
+      "publisher": "TEHIK",
+      "description": "UC-AHD-069: cancels a mistakenly registered counseling decision.",
+      "affectsState": true,
+      "code": "cancel",
+      "resource": ["Observation"],
+      "system": false,
+      "type": false,
+      "instance": true
+    },
+    "search": { "mode": "match" }
+  }]
+}
+```
+
+<a id="example-operation-definition-read"></a>
+```http
+GET /ahd/fhir/OperationDefinition/ahd-observation-cancel HTTP/1.1
+Accept: application/fhir+json
+```
+
+<a id="example-operation-definition-resource"></a>
+HTTP 200 returns the definition (`description` shortened here):
+
+```json
+{
+  "resourceType": "OperationDefinition",
+  "id": "ahd-observation-cancel",
+  "url": "https://fhir.ee/ahd/OperationDefinition/ahd-observation-cancel",
+  "version": "1.0.0",
+  "name": "AHDObservationCancel",
+  "title": "Counseling decision cancellation ($cancel)",
+  "status": "active",
+  "kind": "operation",
+  "experimental": false,
+  "publisher": "TEHIK",
+  "description": "UC-AHD-069: cancels a mistakenly registered counseling decision.",
+  "affectsState": true,
+  "code": "cancel",
+  "resource": ["Observation"],
+  "system": false,
+  "type": false,
+  "instance": true
+}
+```
+
+<a id="example-validate"></a>
+### Validate a PET before signing
+
+`POST /ahd/fhir/QuestionnaireResponse/$validate` with the PET as the request body. The PET carries the id of the stored PET it will confirm; without an id it is validated as a new PET.
+
+```json
+{
+  "resourceType": "QuestionnaireResponse",
+  "id": "ahd123",
+  "meta": { "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-content"] },
+  "extension": [{
+    "url": "https://fhir.ee/ahd/StructureDefinition/ahd-signed-digitally",
+    "valueBoolean": true
+  }],
+  "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
+  "status": "completed",
+  "subject": { "reference": "Patient/123" },
+  "author": { "reference": "Patient/123" },
+  "language": "et"
+}
+```
+
+<a id="example-validate-result"></a>
+A passing PET returns an information issue; a failed content check returns HTTP 200 with the error issue in the form of the [error response](#example-operation-outcome).
+
+```json
+{
+  "resourceType": "OperationOutcome",
+  "issue": [{
+    "severity": "information",
+    "code": "informational",
+    "details": { "text": "All OK" }
+  }]
+}
+```
+
+<a id="example-operation-outcome"></a>
+### Error response
 
 ```json
 {
@@ -698,16 +1508,27 @@ Validation, authorization and business-rule failures are returned as FHIR `Opera
   "issue": [{
     "severity": "error",
     "code": "invalid",
-    "details": { "text": "The request does not satisfy the PET API contract." }
+    "details": {
+      "coding": [{ "system": "https://ahd.tehik.ee/issue", "code": "AHD-035" }],
+      "text": "Invalid 'status' parameter value, allowed values: in-progress, completed"
+    }
   }]
 }
 ```
 
-Clients must use the HTTP status together with `OperationOutcome.issue`; they must not depend on the example text above.
-
 ## Contract synchronization
 
-The PET service and this implementation guide publish the same canonical operation and custom search-parameter definitions:
+The PET service and this implementation guide publish the same profiles, extensions and canonical definitions. Resources:
+
+- PET: [AHD content](StructureDefinition-ahd-content.html), with the extensions [`ahd-signed-digitally`](StructureDefinition-ahd-signed-digitally.html), [`ahd-signature-deadline`](StructureDefinition-ahd-signature-deadline.html) and [`ahd-witness-reference`](StructureDefinition-ahd-witness-reference.html)
+- Counselling decision: [AHD counselling result](StructureDefinition-ahd-counseling-result.html)
+- Trusted-person invitation: [Trusted-person request Task](StructureDefinition-trustee-request-task.html)
+- Trusted person: [AHD trusted person](StructureDefinition-ahd-trustee.html), with the extensions [`ahd-questionnaire-response-reference`](StructureDefinition-ahd-questionnaire-response-reference.html) and [`ahd-trustee-status`](StructureDefinition-ahd-trustee-status.html)
+- PET witness: [AHD witness](StructureDefinition-ahd-witness.html), with the extension [`ahd-witness-identity`](StructureDefinition-ahd-witness-identity.html)
+- PET patient: [AHD patient for trustee](StructureDefinition-ahd-patient-for-trustee.html)
+- Signatures: [PET signature Provenance](StructureDefinition-ahd-signature-provenance.html), [Trusted-person signature Provenance](StructureDefinition-ahd-trustee-signature-provenance.html), [PET signed Bundle](StructureDefinition-ahd-signed-bundle.html), [Trusted-person signed Bundle](StructureDefinition-ahd-trustee-signed-bundle.html), [PET signed Binary](StructureDefinition-ahd-signed-binary.html), [Trusted-person signed Binary](StructureDefinition-ahd-trustee-signed-binary.html) and the signer role value set [`ahd-signer-role-vs`](ValueSet-ahd-signer-role-vs.html)
+
+Operations and custom search parameters:
 
 - [PET confirmation](OperationDefinition-ahd-complete.html)
 - [PET cancellation](OperationDefinition-ahd-cancel.html)
@@ -716,5 +1537,9 @@ The PET service and this implementation guide publish the same canonical operati
 - [Trusted-person confirmation](OperationDefinition-ahd-trustee-confirm.html)
 - [Latest counselling decision](SearchParameter-ahd-counseling-last.html)
 - [Search by PET id](SearchParameter-ahd-questionnaire-response-id.html)
+
+<!-- DECISION(client): ahd-pdf, ahd-validate and ahd-observation-cancel are not IG artefacts. If the client adds them to input/resources, replace the next paragraph with links to OperationDefinition-ahd-pdf.html, OperationDefinition-ahd-validate.html and OperationDefinition-ahd-observation-cancel.html and link them from the resource sections. -->
+
+The definitions of `QuestionnaireResponse/$pdf` (`ahd-pdf`), `QuestionnaireResponse/$validate` (`ahd-validate`) and `Observation/{id}/$cancel` (`ahd-observation-cancel`) are not part of this guide; the service serves them, together with the other five, through [`GET /OperationDefinition`](#operationdefinition-operation-contracts).
 
 Any change to the service `CapabilityStatement`, these conformance resources, endpoint rules or examples must be reflected in this page and republished in the IG.
