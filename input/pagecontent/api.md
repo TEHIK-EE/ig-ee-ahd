@@ -45,7 +45,7 @@ Search parameters:
 | `_sort` | `0..1` | `_lastUpdated` (alias `date`) and `_id`; comma-separated keys are supported and `-` selects descending order. |
 | `_revinclude` | `0..1` | Supported value: `Provenance:target`; includes the PET signature metadata when available. |
 
-QuestionnaireResponse does not support filtering by `_lastUpdated`; that field is available only as a sort key. `_profile` is not supported.
+QuestionnaireResponse does not support filtering by `_lastUpdated`; that field is available only as a sort key. `_profile` is not supported here; it is accepted by the Observation and RelatedPerson searches.
 
 Unsupported `_include`, `_elements`, `_contained` and `_containedType` parameters produce an `OperationOutcome`. Other `_revinclude` values are rejected.
 
@@ -65,6 +65,14 @@ Search parameters:
 | `patient` | `1..1` | MPI id or chained `patient.identifier`. |
 | `_lastUpdated` | `0..1` | Supports `ge` and `gt`, for example `_lastUpdated=ge2026-05-01`. |
 | `last` | `0..1` | Custom parameter. `last=true` returns only the latest valid decision. See [AHD counselling last](SearchParameter-ahd-counseling-last.html). |
+| `_profile` | `0..1` | Profile URL without a version: `https://fhir.ee/ahd/StructureDefinition/ahd-counseling-result`. With this profile the result is the same as without the parameter; any other profile returns an empty result. Several URLs may be comma-separated (any of them). |
+
+`_profile` is the standard FHIR search parameter on `Resource.meta.profile`. Send it whenever the search goes through the FIS gateway: FIS serves Observation and RelatedPerson from more than one service and routes these two searches to PET by the profile. Without it the search is answered by another service. A blank or versioned (`url|version`) value, a repeated parameter and a modifier such as `_profile:below` are rejected with an `OperationOutcome`.
+
+```http
+GET /ahd/fhir/Observation?patient=Patient/123&last=true&_profile=https://fhir.ee/ahd/StructureDefinition/ahd-counseling-result HTTP/1.1
+Accept: application/fhir+json
+```
 
 ### Task (trusted-person invitation)
 
@@ -112,6 +120,9 @@ Search parameters:
 | `active` | `0..1` | Healthcare workers may query only active trusted persons (`active=true`). |
 | `ahd-questionnaire-response-id` | `0..1` | PET id custom parameter. |
 | `_revinclude` | `0..1` | Supported value: `Provenance:target`. |
+| `_profile` | `0..1` | Profile URL without a version: `https://fhir.ee/ahd/StructureDefinition/ahd-trustee`. With this profile the result is the same as without the parameter; any other profile, the witness profile included, returns an empty result. Several URLs may be comma-separated (any of them). |
+
+The rules of `_profile` are the same as in the [Observation search](#observation-counselling-decision). Through the FIS gateway a RelatedPerson search without `_profile` does not fail: another service answers it with an empty Bundle, which looks as if the patient had no trusted persons.
 
 ### Provenance (signature metadata)
 
@@ -519,7 +530,7 @@ returns those resources in a searchset Bundle. Successful rejection returns:
 ### Search trusted persons and signature metadata
 
 ```http
-GET /ahd/fhir/RelatedPerson?patient=Patient/123&active=true&_revinclude=Provenance:target HTTP/1.1
+GET /ahd/fhir/RelatedPerson?patient=Patient/123&active=true&_revinclude=Provenance:target&_profile=https://fhir.ee/ahd/StructureDefinition/ahd-trustee HTTP/1.1
 Accept: application/fhir+json
 ```
 
