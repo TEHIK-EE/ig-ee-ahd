@@ -1,8 +1,6 @@
-# PET FHIR API
-
 This page describes the public FHIR R5 contract of the PET (patient's end-of-life directive) service. The runtime `GET /ahd/fhir/metadata` response is authoritative for a deployed environment.
 
-## Base URL and headers
+### Base URL and headers
 
 The FHIR endpoint is available below the service context path:
 
@@ -22,7 +20,7 @@ Calls are protected by the upTIS security layer and must carry the authorization
 | `Accept-Language` | Language of displays and question texts: `et` (`et-EE`), `en` (`en-US`, `en-GB`) or `ru` (`ru-RU`); the first supported tag wins, Estonian otherwise. See [Language and code displays](#language-and-code-displays). |
 | `Prefer: return=OperationOutcome` | On a read by id, returns the response warnings instead of the resource. See [Response warnings](#response-warnings). |
 
-## Authorization
+### Authorization
 
 Every interaction is authorized for the caller's role; a refusal is HTTP 403 `AHD-037`. The service then applies its own patient-scope and business rules to every call, so a resource visible to one caller is not automatically visible to another.
 
@@ -60,9 +58,9 @@ Every interaction is authorized for the caller's role; a refusal is HTTP 403 `AH
 
 A route or interaction that is not in the table, for example a read by id that the API does not offer, the history of a Patient, an operation with `GET`, a write on a resource that has none, an unknown resource type or a Bundle `POST /`, is answered with HTTP 405 `AHD-087` (`issue.code` `not-supported`) whatever the caller's permissions. Such a request is not processed and is not logged. The history of a QuestionnaireResponse or a RelatedPerson is not offered either, but these paths fall under the read permission of the resource: a caller without it gets `403` `AHD-037`, a caller with it a not-supported answer without the `AHD-087` code. Through the FIS gateway such a request does not reach the service: FIS answers an interaction that the service's CapabilityStatement does not list with HTTP 406 `FEST_020` itself. Without a token the answer is HTTP 401; a machine-to-machine token gets `403` `AHD-037` on every route but the public ones.
 
-## Supported resources and interactions
+### Supported resources and interactions
 
-### QuestionnaireResponse (PET)
+#### QuestionnaireResponse (PET)
 
 Profile: [AHD content](StructureDefinition-ahd-content.html)
 
@@ -99,7 +97,7 @@ Search parameters:
 
 QuestionnaireResponse does not support filtering by `_lastUpdated`; it is a sort key only. The format parameters `_format` and `_pretty` are accepted. Any other parameter or modifier, `_include`, `_elements`, `_contained` and `_containedType` included, is rejected with `AHD-007`; a `_revinclude` value other than `Provenance:target` with `AHD-035`; a second value of a single-value parameter with `AHD-008`. When a healthcare worker searches the PETs of a patient whose health record is closed, pre-filled PETs are left out and the Bundle carries the warning `AHD-009`.
 
-#### PET printouts for signing
+##### PET printouts for signing
 
 `GET /QuestionnaireResponse/$pdf` (or `POST` with a `Parameters` body) takes two more parameters, and the `POST` a third (UC-AHD-052 3.1, 3.2):
 
@@ -123,7 +121,7 @@ Errors:
 - On a `completed` PET, `forSigning=DIGITAL` without `questionnaireResponse`: `400` `AHD-035`; `forSigning=PAPER` without `trusteeIdentifier`: `400` `AHD-006`.
 - A trusted person who does not meet the conditions of UC-AHD-058 gets the same errors as in the trusted-person confirmation and no PDF: unknown `AHD-066`, the patient or a linked person `AHD-041`, death data or no legal capacity `AHD-065`, a minor or an unknown birth date `AHD-067`.
 
-##### Unsaved changes
+###### Unsaved changes
 
 `questionnaireResponse` carries a pre-filled or confirmed PET that has been saved at least once, with the changes not yet saved and the `id` of the stored PET. The PDF is always the printout to sign, as a changed confirmed PET is signed again, and has no pre-filled marker. With `forSigning=PAPER` it has a signature section for the witness of the given PET or, without one, the patient, and with `trusteeIdentifier` also the trusted person's. With `forSigning=DIGITAL` it is the PDF for the signature container, with the digital signing method and the patient as the signer; the client puts the same unsaved QuestionnaireResponse into the container as JSON. It shows the answers, the patient and the witness of the given PET and the stored PET's id in the footer; the PET itself is not stored. The parameter names the PET, so `_id`, `patient` and `patient.identifier` are not given with it.
 
@@ -137,7 +135,7 @@ Errors after the profile validation of the body and before the PET is looked up:
 
 An unknown or deleted PET, a PET that is neither pre-filled nor confirmed, or an `id` that is not a PET id, gives `404` `AHD-010`.
 
-#### PET confirmation
+##### PET confirmation
 
 `$complete` takes exactly one of two input parameters (`AHD-075` otherwise):
 
@@ -157,13 +155,13 @@ The caller is the patient or a physician. A PET marked as digitally signed is re
 
 The counselling decision is checked again inside the storing transaction, so a concurrent registration or cancellation of a decision gives the same codes.
 
-#### PET validation
+##### PET validation
 
 `POST /QuestionnaireResponse/$validate` takes the PET as the request body or as the `resource` parameter. A PET with an `id` is validated as the next version of that stored PET, one without an `id` as a new PET. The operation runs the confirmation checks in the same order, including the signing method, but without the signature checks. A healthcare worker author need not match the session's healthcare worker; a patient author must be the session patient.
 
 The response is HTTP 200 with an `OperationOutcome`: one `information` issue when the PET passes, otherwise the error issue of the first failed check of the PET itself with the confirmation's code, for example `AHD-054`, `AHD-035` for an invalid `status` or `language`, or `AHD-013`. A PET that breaks its profile is rejected with `400`. A malformed request (`AHD-006`, `AHD-007`, `AHD-008`, or `AHD-035` when `resource` is not a QuestionnaireResponse), the patient scope (`403` `AHD-037`), an unknown PET (`404` `AHD-010`), a missing questionnaire (`AHD-015`) and system errors keep their own HTTP status.
 
-#### Signature deadline
+##### Signature deadline
 
 A read (`GET /QuestionnaireResponse/{id}`) and a search, also with `_summary=true`, return a pre-filled (`in-progress`) PET with the extension [`ahd-signature-deadline`](StructureDefinition-ahd-signature-deadline.html) (`valueDate`) when the PET can still be signed until a known date (UC-AHD-052, UC-AHD-063 rule 1):
 
@@ -176,7 +174,7 @@ The deadline is the decision date plus a configured number of days. The PET can 
 
 The deadline is computed for each response and never stored. A submitted `ahd-signature-deadline` in the request body (create, update, the `$complete` paper bundle, `$validate`, `$pdf`) is removed before the profile validation, so a PET read from the API can be sent back unchanged. A digitally signed PET must not carry it: the signed content must match the stored PET, so the client removes the extension before building the container, and a container whose PET carries it is rejected with `AHD-085` (see [Digital signing](#digital-signing)).
 
-#### Witness reference
+##### Witness reference
 
 The [`ahd-witness-reference`](StructureDefinition-ahd-witness-reference.html) extension names the PET witness (UC-AHD-055, UC-AHD-068) in one of two forms:
 
@@ -185,7 +183,7 @@ The [`ahd-witness-reference`](StructureDefinition-ahd-witness-reference.html) ex
 
 The service stores the witness as `RelatedPerson/{witness id}`, one id per patient and witness, linked identities counting as the same patient. The personal code is not stored. The witness's age (`AHD-023`) and legal capacity (`AHD-024`) are read from the witness's primary MPI record. The witness must not be the author (`AHD-025`) or the patient (`AHD-026`), and a witness is allowed only with a healthcare worker author (`AHD-022`). On confirmation, a witness signer (`Provenance.agent.who`) must be the witness, either in the same form or as the same MPI person (`AHD-060`).
 
-### Observation (counselling decision)
+#### Observation (counselling decision)
 
 Profile: [AHD counselling result](StructureDefinition-ahd-counseling-result.html)
 
@@ -217,7 +215,7 @@ GET /ahd/fhir/Observation?patient=Patient/123&last=true&_profile=https://fhir.ee
 Accept: application/fhir+json
 ```
 
-### Task (trusted-person invitation)
+#### Task (trusted-person invitation)
 
 Profile: [Trusted-person request Task](StructureDefinition-trustee-request-task.html)
 
@@ -245,7 +243,7 @@ Search parameters:
 
 The entries are ordered by `meta.lastUpdated`, then by id. In the patient role, a `requestedperformer-reference` that names the session user's own trusted-person record (or that of a linked person), or a `requestedperformer-reference.identifier` with the user's own personal code, is the recipient's own query. Any other value is a plain filter when `patient` is present, and is refused with `403` `AHD-037` without `patient`; the answer does not reveal whether the referenced record exists. For representatives and healthcare workers the parameter is always a plain filter.
 
-### RelatedPerson (trusted person)
+#### RelatedPerson (trusted person)
 
 Profile: [AHD trusted person](StructureDefinition-ahd-trustee.html)
 
@@ -275,7 +273,7 @@ The entries are ordered by id. In the patient role, an `identifier` that names t
 
 `_profile` is mandatory, as in the Observation search; the rules are listed in [Searches](#searches). Through the FIS gateway a RelatedPerson search without `_profile` does not fail: another service answers it with an empty Bundle, which looks as if the patient had no trusted persons.
 
-### RelatedPerson (PET witness)
+#### RelatedPerson (PET witness)
 
 Profile: [AHD witness](StructureDefinition-ahd-witness.html)
 
@@ -285,7 +283,7 @@ Profile: [AHD witness](StructureDefinition-ahd-witness.html)
 
 `patient` is the patient of the latest non-deleted PET that names the witness. The [`ahd-witness-identity`](StructureDefinition-ahd-witness-identity.html) extension names the witness's own MPI Patient. The identifiers, name and `active` come from MPI. An unknown witness id gives `404` `AHD-080` only to a healthcare worker without a session patient; every other caller gets `403` `AHD-037`. A version read is not supported.
 
-### Patient (PET patient)
+#### Patient (PET patient)
 
 Profile: [AHD patient for trustee](StructureDefinition-ahd-patient-for-trustee.html)
 
@@ -316,7 +314,7 @@ GET /ahd/fhir/Patient?_id=123&_profile=https://fhir.ee/ahd/StructureDefinition/a
 Accept: application/fhir+json
 ```
 
-### Provenance (signature metadata)
+#### Provenance (signature metadata)
 
 Profiles: [Trusted-person signature Provenance](StructureDefinition-ahd-trustee-signature-provenance.html) and [PET signature Provenance](StructureDefinition-ahd-signature-provenance.html)
 
@@ -338,7 +336,7 @@ Each PET confirmation, re-confirmation included, signs a new PET version with it
 
 The entries are ordered by id. In the patient role, a person filter of a trusted-person signature search (`target=RelatedPerson/{id}` or `target:RelatedPerson.identifier`) that names the session user's own record or personal code is the trusted person's own query. Any other value is a plain filter when `target:RelatedPerson.patient` is present, and is refused with `403` `AHD-037` without it. An `_id` the user may not see returns the same empty result as an unknown one.
 
-### OperationDefinition (operation contracts)
+#### OperationDefinition (operation contracts)
 
 The service serves its own operation definitions: `ahd-complete`, `ahd-cancel`, `ahd-pdf`, `ahd-validate`, `ahd-task-complete`, `ahd-task-reject`, `ahd-trustee-confirm` and `ahd-observation-cancel`. Both interactions are public, like `GET /metadata`.
 
@@ -347,7 +345,7 @@ The service serves its own operation definitions: `ahd-complete`, `ahd-cancel`, 
 | `GET /OperationDefinition` | List the operation definitions. | Optional `_id` (one or more ids); `_count` is not capped here. |
 | `GET /OperationDefinition/{id}` | Read one operation definition, for example `ahd-complete`. | Served as version 1; there is no history. |
 
-## Searches
+### Searches
 
 The rules below apply to the Observation, Task, RelatedPerson, Provenance and Patient searches; the PET search has its own control parameters listed above.
 
@@ -358,7 +356,7 @@ The rules below apply to the Observation, Task, RelatedPerson, Provenance and Pa
 - A `patient` MPI id that MPI does not know gives `404` `AHD-036`. In the Task, RelatedPerson and Provenance searches, a `patient.identifier` that resolves to no patient returns an empty result.
 - `total` is the number of all matches; the searchset carries the `self`, `first`, `last` and, when such a page exists, `previous` and `next` links. Included resources cover the entries of the returned page only.
 
-## Language and code displays
+### Language and code displays
 
 PET read, search and `$pdf` answer in the `Accept-Language` language. `QuestionnaireResponse.language` is set to it, coded-answer displays are resolved in it, and each question text (`item.text`) is the TERM display of the questionnaire item's code. A question without a code or a TERM display gets the questionnaire text. When the questionnaire cannot be loaded, read and search return the stored texts. Versioned codings keep their stored displays, and `_summary=true` does not resolve displays.
 
@@ -372,7 +370,7 @@ A translation is missing when TERM has no designation of the code in the request
 
 `$pdf` substitutes the Estonian display in the same way but cannot carry warnings.
 
-### Response warnings
+#### Response warnings
 
 `AHD-038` has severity `warning`, code `informational` and the text "Translation for code {code} is missing; the Estonian text is returned in {id}". `{code}` is `system|code`; `{id}` lists the resources that carry the code, for example `QuestionnaireResponse/{id}` or `RelatedPerson/{id}`. A code is reported once per response.
 
@@ -381,7 +379,7 @@ A translation is missing when TERM has no designation of the code in the request
 
 A PET search also reports the error `TERM-008` for each answer code that TERM does not know in Estonian, in any request language. The PETs that carry such a code are left out of the entries, and `_revinclude=Provenance:target` returns no signatures for them. A page can therefore hold fewer entries than `_count`; `total` still counts every match. Any other TERM failure ends the search with `AHD-003`.
 
-## Paper signing
+### Paper signing
 
 The `bundle` parameter of `$complete` and `$confirm` is a collection Bundle with two entries: the signed resource and its signature Provenance.
 
@@ -392,7 +390,7 @@ The `bundle` parameter of `$complete` and `$confirm` is a collection Bundle with
 - `agent.who` must be a permitted signer (`AHD-060`): for a PET the patient, or the witness named on the PET with `onBehalfOf` the patient (`AHD-061`); for a trusted person the trusted person.
 - A paper-signed PET carries `ahd-signed-digitally` = `false` and a healthcare worker author; see [PET confirmation](#pet-confirmation).
 
-## Digital signing
+### Digital signing
 
 Digital PET confirmation and invitation acceptance receive an ASiC-E container in `signedBinary`. The Binary declares [`ahd-signed-binary`](StructureDefinition-ahd-signed-binary.html) for a PET or [`ahd-trustee-signed-binary`](StructureDefinition-ahd-trustee-signed-binary.html) for a trusted person (`AHD-004` when missing, `AHD-005` when another; checked before the PET or invitation is looked up). `Binary.contentType` must be `application/vnd.etsi.asic-e+zip` (fixed by the profile; `AHD-035` otherwise). The service verifies the container's signatures through the upTIS signature validation service; an unreachable or failing validation service gives `AHD-003`.
 
@@ -404,7 +402,7 @@ The signed resource must declare its profile (`ahd-content` or `ahd-trustee`; `A
 
 The signing time is taken from the signature (the trusted OCSP or timestamp time, otherwise the claimed time) and becomes `occurredDateTime` of the generated Provenance. For a PET it must not precede the counselling decision (`AHD-040`, also when the signature has no time). For an invitation, a signature without a time gets the server time. The verified container is stored in the same transaction as the confirmed resource; when storing it fails, the request fails with `AHD-003` and nothing is confirmed.
 
-## Common rules
+### Common rules
 
 - Read, search, create, update, delete and operations are authorized independently. A resource visible to one caller is not automatically visible to another.
 - Patient references are resolved against the caller's session and MPI identities, linked identities included. A request body cannot grant access to another patient (`AHD-037`).
@@ -421,7 +419,7 @@ The signing time is taken from the signature (the trusted OCSP or timestamp time
 - Question-level PET errors (`AHD-032`, `AHD-048` to `AHD-054`, `AHD-082`, `AHD-084`) carry `issue.expression` with the FHIRPath of the question, for example `QuestionnaireResponse.repeat(item | answer.item).where(linkId='pet-indication')`. A single quote or backslash in a `linkId` is escaped with a backslash. For a missing mandatory answer (`AHD-054`) the item is not in the response, so the client uses the `linkId` in the path.
 - A question nested under an answer whose `enableWhen` refers to the parent question is evaluated against that answer only, so a free-text "other" answer belongs to the "other" choice alone: under another answer it gives `AHD-053`, and the "other" choice without it gives `AHD-054` on confirmation and `$validate` when the nested question is mandatory.
 
-## Errors
+### Errors
 
 Invalid input and failed business rules return an `OperationOutcome`. `issue.details.coding.code` is the error code (system `https://ahd.tehik.ee/issue`); clients must evaluate the HTTP status and the code, not the text. Unexpected failures, including failures inside the FHIR framework, return HTTP 500 `AHD-001` without technical detail. A partner-service failure returns `AHD-003` naming the partner service and, when available, the partner's own error code and text. `AHD-009` and `AHD-038` also occur as warnings of a successful response, see [Response warnings](#response-warnings).
 
@@ -522,11 +520,11 @@ Invalid input and failed business rules return an `OperationOutcome`. `issue.det
 
 The framework codes `FEST_019` (a modifier that the parameter does not support) and `FEST_021` (an unparseable body) are returned with HTTP 400.
 
-### Request limit
+#### Request limit
 
 The requests of one authenticated user are limited, by default to 100 per second on the protected routes; the public `metadata` and `OperationDefinition` routes are not limited. A request over the limit is not processed and returns HTTP 429 with `Retry-After` (whole seconds until the limit resets, at least 1) and an `OperationOutcome` with `issue.code` `throttled` and no AHD error code; see the [example](#example-throttled). The client waits for the `Retry-After` time before it repeats the request. Requests without a token are not counted.
 
-## Endpoint-to-example map
+### Endpoint-to-example map
 
 | Endpoint | Request example | Success response | Important rule |
 | --- | --- | --- | --- |
@@ -562,14 +560,14 @@ The requests of one authenticated user are limited, by default to 100 per second
 | Any failed request | – | [Error response](#example-operation-outcome) | Evaluate the HTTP status and `issue.details.coding`. |
 | Any request over the request limit | – | [Request limit exceeded](#example-throttled) | HTTP 429; wait for `Retry-After`. |
 
-## Request and response examples
+### Request and response examples
 
 The JSON examples are complete FHIR resources that satisfy the mandatory elements of the PET profiles. Answers (`item`) are omitted. Identifiers and headers are illustrative.
 
 <!-- DECISION(client): personal codes in the examples are the illustrative values used by the service documentation; the client may replace them with a placeholder or a test person of the IG examples. -->
 
 <a id="example-read"></a>
-### Read and version-read requests
+#### Read and version-read requests
 
 ```http
 GET /ahd/fhir/QuestionnaireResponse/ahd123 HTTP/1.1
@@ -612,7 +610,7 @@ Prefer: return=OperationOutcome
 ```
 
 <a id="example-qr-write"></a>
-### Create or update a pre-filled PET
+#### Create or update a pre-filled PET
 
 Use `POST /QuestionnaireResponse` without `id` to create. Use `PUT /QuestionnaireResponse/ahd123` with the matching `id` to update.
 
@@ -652,7 +650,7 @@ Create returns HTTP 201 with `Location`; update, read and version-read return HT
 ```
 
 <a id="example-delete"></a>
-### Delete requests
+#### Delete requests
 
 ```http
 DELETE /ahd/fhir/QuestionnaireResponse/ahd123 HTTP/1.1
@@ -666,7 +664,7 @@ HTTP/1.1 204 No Content
 ```
 
 <a id="example-qr-search"></a>
-### Search PETs
+#### Search PETs
 
 ```http
 GET /ahd/fhir/QuestionnaireResponse?patient=Patient/123&status=completed&_count=10&_sort=-_lastUpdated&_revinclude=Provenance:target HTTP/1.1
@@ -756,7 +754,7 @@ A search with `Accept-Language: en` whose displays were partly returned in Eston
 ```
 
 <a id="example-pdf"></a>
-### Render a PET as PDF
+#### Render a PET as PDF
 
 ```http
 GET /ahd/fhir/QuestionnaireResponse/$pdf?_id=ahd123 HTTP/1.1
@@ -788,7 +786,7 @@ HTTP 200 returns a `Binary` with the PDF in `data` (shortened here):
 ```
 
 <a id="example-paper-complete"></a>
-### Confirm a paper-signed PET
+#### Confirm a paper-signed PET
 
 `POST /ahd/fhir/QuestionnaireResponse/$complete`. A physician confirms a PET written by a healthcare worker; the patient signs on paper.
 
@@ -844,7 +842,7 @@ HTTP 200 returns a `Binary` with the PDF in `data` (shortened here):
 ```
 
 <a id="example-digital-complete"></a>
-### Confirm a digitally signed PET
+#### Confirm a digitally signed PET
 
 `POST /ahd/fhir/QuestionnaireResponse/ahd123/$complete`. The example container is structural only: an ASiC-E whose single data file is the digitally signed QuestionnaireResponse, without a verifiable signature, so posting it as-is returns `AHD-055`. A real request needs a container signed with an ID card (or, in a test environment, with a test ID).
 
@@ -891,7 +889,7 @@ Digital confirmation also returns the stored ASiC-E Binary reference. An instanc
 ```
 
 <a id="example-cancel"></a>
-### Cancel a PET or a counselling decision
+#### Cancel a PET or a counselling decision
 
 `POST /ahd/fhir/QuestionnaireResponse/ahd123/$cancel` or `POST /ahd/fhir/Observation/ahd500/$cancel`.
 
@@ -913,7 +911,7 @@ HTTP/1.1 200 OK
 ```
 
 <a id="example-observation-write"></a>
-### Register a counselling decision
+#### Register a counselling decision
 
 ```json
 {
@@ -946,7 +944,7 @@ HTTP 201 returns the stored Observation with its assigned `id` and the versioned
 ```
 
 <a id="example-observation-search"></a>
-### Search counselling decisions
+#### Search counselling decisions
 
 ```http
 GET /ahd/fhir/Observation?patient=Patient/123&_profile=https://fhir.ee/ahd/StructureDefinition/ahd-counseling-result&_lastUpdated=ge2026-08-01&last=true HTTP/1.1
@@ -977,7 +975,7 @@ Accept: application/fhir+json
 ```
 
 <a id="example-task-write"></a>
-### Create a trusted-person invitation
+#### Create a trusted-person invitation
 
 The recipient is given by the Estonian personal code. The service creates the trusted-person record and returns it as `focus` and `requestedPerformer`.
 
@@ -1014,7 +1012,7 @@ HTTP 201 returns the stored Task:
 ```
 
 <a id="example-task-search"></a>
-### Search invitations
+#### Search invitations
 
 ```http
 GET /ahd/fhir/Task?requestedperformer-reference=RelatedPerson/ahd900&status=requested HTTP/1.1
@@ -1046,7 +1044,7 @@ Accept: application/fhir+json
 ```
 
 <a id="example-task-complete"></a>
-### Accept an invitation
+#### Accept an invitation
 
 `POST /ahd/fhir/Task/ahd321/$complete`. The request has the same form as [digital PET confirmation](#example-digital-complete), but the ASiC-E data file is the accepted RelatedPerson and the Binary declares the trusted-person signed-binary profile:
 
@@ -1079,7 +1077,7 @@ Accept: application/fhir+json
 ```
 
 <a id="example-task-reject"></a>
-### Reject an invitation
+#### Reject an invitation
 
 <!-- DECISION(fis): as for $cancel, the service accepts $reject without a body or with an empty Parameters resource; the decision may add a recommendation to always send an empty Parameters body. -->
 
@@ -1103,7 +1101,7 @@ Accept: application/fhir+json
 ```
 
 <a id="example-related-person-read"></a>
-### Read a trusted person
+#### Read a trusted person
 
 ```http
 GET /ahd/fhir/RelatedPerson/ahd900 HTTP/1.1
@@ -1134,7 +1132,7 @@ Accept: application/fhir+json
 ```
 
 <a id="example-witness-read"></a>
-### Read a PET witness
+#### Read a PET witness
 
 ```http
 GET /ahd/fhir/RelatedPerson/witness123 HTTP/1.1
@@ -1165,7 +1163,7 @@ Accept: application/fhir+json
 ```
 
 <a id="example-patient-read"></a>
-### Read a PET patient
+#### Read a PET patient
 
 ```http
 GET /ahd/fhir/Patient/123 HTTP/1.1
@@ -1190,7 +1188,7 @@ Through the FIS gateway use `GET /ahd/fhir/Patient?_id=123&_profile=https://fhir
 ```
 
 <a id="example-related-person-search"></a>
-### Search trusted persons
+#### Search trusted persons
 
 ```http
 GET /ahd/fhir/RelatedPerson?patient=Patient/123&active=true&_revinclude=Provenance:target&_profile=https://fhir.ee/ahd/StructureDefinition/ahd-trustee HTTP/1.1
@@ -1247,7 +1245,7 @@ Accept: application/fhir+json
 ```
 
 <a id="example-related-person-confirm"></a>
-### Confirm a paper-signed trusted person
+#### Confirm a paper-signed trusted person
 
 `POST /ahd/fhir/RelatedPerson/$confirm`. A paper confirmation stores the trusted person directly as version 1, with its own signature Provenance:
 
@@ -1320,7 +1318,7 @@ Accept: application/fhir+json
 ```
 
 <a id="example-provenance-search"></a>
-### Search signature metadata
+#### Search signature metadata
 
 A PET signature search by target returns the signature of the PET's latest signed version and can include its signed Binary:
 
@@ -1408,7 +1406,7 @@ Result of the trusted-person signature search above, with both includes:
 ```
 
 <a id="example-operation-definition-search"></a>
-### Read operation definitions
+#### Read operation definitions
 
 Both requests are answered without a token.
 
@@ -1482,7 +1480,7 @@ HTTP 200 returns the definition (`description` shortened here):
 ```
 
 <a id="example-validate"></a>
-### Validate a PET before signing
+#### Validate a PET before signing
 
 `POST /ahd/fhir/QuestionnaireResponse/$validate` with the PET as the request body. The PET carries the id of the stored PET it will confirm; without an id it is validated as a new PET.
 
@@ -1518,7 +1516,7 @@ A passing PET returns an information issue; a failed content check returns HTTP 
 ```
 
 <a id="example-operation-outcome"></a>
-### Error response
+#### Error response
 
 ```json
 {
@@ -1535,7 +1533,7 @@ A passing PET returns an information issue; a failed content check returns HTTP 
 ```
 
 <a id="example-throttled"></a>
-### Request limit exceeded
+#### Request limit exceeded
 
 ```http
 HTTP/1.1 429 Too Many Requests
@@ -1553,7 +1551,7 @@ Retry-After: 1
 }
 ```
 
-## Contract synchronization
+### Contract synchronization
 
 The PET service and this implementation guide publish the same profiles, extensions and canonical definitions. Resources:
 
