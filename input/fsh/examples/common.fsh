@@ -16,10 +16,8 @@ Title: "MPI patient example"
 Instance: AHDPatientForTrusteeExample
 InstanceOf: AHDPatientForTrustee
 Usage: #example
-Description: "Example instance of the patient data for the trustee to query."
-Title: "Patient example for the trustee"
-
-
+Description: "The PET patient as the PET service returns it: the MPI Patient id, the personal code and the name from MPI. In a response the id is the MPI Patient id."
+Title: "PET patient example"
 * identifier[0]
   * system = "https://fhir.ee/sid/pid/est/ni"
   * value = "49406240016"
@@ -43,45 +41,41 @@ Title: "MPI witness example"
   * given = "Kristjan"
   * family = "Jõeorg"
 
- 
-
- Instance: PractitionerExample
+Instance: PractitionerExample
 InstanceOf: EESPDPractitioner
 Usage: #example
 Title: "SPD practitioner example"
-Description: "Example healthcare practitioner (doctor) who will conduct the consultation process. Data will come from SPD service"
-
+Description: "Example physician who registers the counselling decision. The data comes from SPD."
 * id = "practitioner-example"
 * active = true
-
 * identifier[0].system = "https://fhir.ee/sid/pid/est/ni"
 * identifier[0].value = "38101010021"
-
-
 * name[0].family = "Tamm"
 * name[0].given[0] = "Katrin"
-
 * telecom[0].system = #phone
 * telecom[0].value = "+3726001234"
 * telecom[0].use = #work
-
-
 
 Instance: OrganizationExample
 InstanceOf: EESPDOrganization
 Usage: #example
 Title: "SPD organization example"
-Description: "Example organization where the consultation takes place. Data will come from SPD service"
-
+Description: "Example healthcare provider where the counselling takes place. The data comes from SPD."
 * id = "organization-example"
 * active = true
 * name = "Kesklinna Perearstikeskus"
 * type.coding.system = "https://fhir.ee/CodeSystem/organisatsiooni-tyyp"
 * type.coding.code = #prov
 * type.coding.display = "TTO"
-
-* identifier[0].system = "https://example.ee/fhir/sid/org-registry-code"
+* identifier[0].system = "https://fhir.ee/sid/org/est/br"
 * identifier[0].value = "12345678"
 
-
-
+Instance: PractitionerRoleExample
+InstanceOf: EESPDPractitionerRole
+Usage: #example
+Title: "SPD practitioner role example"
+Description: "Example role of the physician in the healthcare provider, used as the PET author, the counselling decision performer and the invitation requester. The data comes from SPD; the PET service stores the reference with the role's SPD version."
+* id = "practitioner-role-example"
+* active = true
+* practitioner = Reference(PractitionerExample)
+* organization = Reference(OrganizationExample)
