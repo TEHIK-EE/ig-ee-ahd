@@ -2,7 +2,7 @@ Profile: TrusteeRequestTask
 Parent: Task
 Id: trustee-request-task
 Title: "AHD trustee request (Task)"
-Description: "The patient can request a person to be their representative in the AHD employing process. The request can be made by the patient or a healthcare practitioner and the performer will be the requested trustee."
+Description: "Invitation to be the patient's trusted person. The patient or a healthcare worker creates it; the invited person accepts it with a digital signature (Task/$complete) or rejects it (Task/$reject)."
 * ^url = "https://fhir.ee/ahd/StructureDefinition/trustee-request-task"
 * ^status = #draft
 * ^version = "1.0.0"
@@ -52,6 +52,7 @@ Description: "The patient can request a person to be their representative in the
 * description 0..0
 
 * focus 1..1 
+* focus ^comment = "On creation the Estonian personal code of the invited person (focus.identifier); the service creates the trusted-person record and returns it as RelatedPerson/{id}."
 * focus only Reference(AHDTrustee)
 * focus.identifier 0..1
 
@@ -74,6 +75,7 @@ Description: "The patient can request a person to be their representative in the
 * requestedPerformer 1..1
 * requestedPerformer.reference.identifier 0..1
 * requestedPerformer only CodeableReference(AHDTrustee)
+* requestedPerformer ^comment = "As focus: the personal code of the invited person on creation (requestedPerformer.reference.identifier), the trusted-person record in responses."
 
 * owner 0..0
 * performer 0..0

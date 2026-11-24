@@ -1,4 +1,4 @@
 Invariant: ahd-counseling-reason
-Description: "Kui valueBoolean=false, siis põhjus (note) peab olema esitatud. Kui valueBoolean = true, siis põhjendust vaja ei ole (kuid põhjenudsei ole ka keelatud sellel juhul)"
+Description: "Negatiivse otsuse (valueBoolean = false) korral peab põhjus (note) olema esitatud. Positiivse otsuse korral põhjendust vaja ei ole, kuid see on lubatud."
 Severity: #error
 Expression: "(value.ofType(boolean) = false implies note.exists())"

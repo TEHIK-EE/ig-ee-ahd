@@ -1,7 +1,7 @@
 ValueSet: AHDSignerRoleVS
 Id: ahd-signer-role-vs
 Title: "AHD signer role value set"
-Description: "Signer role values are used for Provenance resources in the AHD service. AHD trustee uses Provenance for the signature and the signer role will be the data subject. AHD content may be signed be either the patient (role data subject) or a witness if the patient is incapable (role legal)."
+Description: "Signer roles of the PET signature Provenance resources. The patient signs the PET as the data subject (datasubject); a witness who signs a paper PET on behalf of the patient has the role legal. The trusted person signs their own record as the data subject."
 * ^status = #draft
 * ^version = "1.0.0"
 * ^experimental = false

@@ -1,7 +1,7 @@
 Extension: AHDWitnessIdentity
 Id: ahd-witness-identity
 Title: "AHD witness identity in MPI"
-Description: "Reference to the witness as a patient from MPI (will be made to Person eventually). This extension points to the witness, so that the witness's name and identity can be resolved from MPI"
+Description: "Reference to the witness's own MPI Patient, from which the witness's name and identity are resolved."
 Context: RelatedPerson
 * ^url = "https://fhir.ee/ahd/StructureDefinition/ahd-witness-identity"
 * ^status = #draft

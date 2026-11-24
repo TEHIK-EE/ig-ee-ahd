@@ -2,7 +2,7 @@ Profile: AHDTrusteeSignatureProvenance
 Parent: Provenance
 Id: ahd-trustee-signature-provenance
 Title: "AHD trustee's signature data (Provenance)"
-Description: "Data about the signing process when a person agrees to be a patient's trustee represeting their wishes."
+Description: "Signature data of a trusted person who agrees to represent the patient's wishes. On paper confirmation the healthcare worker sends it in the ahd-trustee-signed-bundle; on digital acceptance of an invitation the service creates it from the signature and links the stored ASiC-E container in entity."
 * ^url = "https://fhir.ee/ahd/StructureDefinition/ahd-trustee-signature-provenance"
 * ^status = #draft
 * ^version = "1.0.0"
@@ -26,6 +26,7 @@ Description: "Data about the signing process when a person agrees to be a patien
 
 * target 1..1
 * target only Reference(AHDTrustee)
+* target ^comment = "In the paper-confirmation Bundle: the fullUrl of the RelatedPerson entry (AHD-020). In responses: the signed RelatedPerson version."
 
 
 * patient 1..1
@@ -34,6 +35,8 @@ Description: "Data about the signing process when a person agrees to be a patien
 * recorded 0..0
 * occurred[x] 1..1
 * occurred[x] only dateTime
+* occurred[x] ^short = "Allkirjastamise aeg"
+* occurred[x] ^comment = "Paberil kinnitamisel saadab tervishoiutöötaja allkirjastamise aja; digiallkirja korral võtab teenus aja allkirjast, ajata allkirja korral serveri aja."
 
 
 * policy 0..0
@@ -65,12 +68,14 @@ Description: "Data about the signing process when a person agrees to be a patien
 
 * agent.who 1..1
 * agent.who only Reference(AHDTrustee)
+* agent.who ^comment = "The trusted person. In the paper-confirmation Bundle: the fullUrl of the RelatedPerson entry (AHD-060)."
 
 * agent.onBehalfOf 0..0
 
 
 
 * entity 0..1
+* entity ^comment = "Set by the service on digital acceptance: the stored ASiC-E container. A paper signature has no entity."
 * entity.id 0..0
 * entity.extension 0..0
 * entity.modifierExtension 0..0

@@ -2,11 +2,10 @@ Profile: AHDQuestionnaireResponse
 Parent: QuestionnaireResponse
 Id: ahd-content
 Title: "AHD content (QuestionnaireResponse)"
-Description: "The actual content of the AHD and the patient's wishes"
+Description: "The content of the PET: the patient's answers to the PET questionnaire (Questionnaire-AHD in QRE). A pre-filled PET has the status in-progress, a confirmed PET completed and a cancelled PET entered-in-error."
 * ^url = "https://fhir.ee/ahd/StructureDefinition/ahd-content"
 * ^version = "1.0.0"
 * ^status = #draft
-* ^date = "2026-07-14"
 
 // Unused base QuestionnaireResponse elements
 
@@ -15,6 +14,7 @@ Description: "The actual content of the AHD and the patient's wishes"
 * meta.source 0..0
 * meta.security 0..0
 * meta.tag 0..0
+* meta.tag ^comment = "A PET search with _summary=true returns summary entries tagged SUBSETTED. Such an entry omits the answers and is not a complete instance of this profile."
 
 * id 0..1
 * meta.versionId 0..1
@@ -22,7 +22,7 @@ Description: "The actual content of the AHD and the patient's wishes"
 * meta.profile 1..1
 * language 1..1
 * language from AHDLanguageVS (required)
-* text 0..1
+* language ^comment = "In read, search and $pdf responses the service sets language to the Accept-Language of the request (Estonian by default) and resolves the answer displays and question texts in it."
 
 * extension contains 
     AHDWitnessReference named witness 0..1 and
@@ -33,6 +33,7 @@ Description: "The actual content of the AHD and the patient's wishes"
 
 * questionnaire 1..1
 * questionnaire = "https://fhir.ee/qre/Questionnaire-AHD|1.0.0"
+* questionnaire ^comment = "The service checks that the PET refers to the valid PET questionnaire in QRE (AHD-014, AHD-015)."
 
 * status 1..1
 * status from AHDQuestionnaireResponseStatusVS (required)
@@ -45,6 +46,7 @@ Description: "The actual content of the AHD and the patient's wishes"
 * author only Reference(Patient or PractitionerRole)
 * author ^type.targetProfile[0] = "https://fhir.ee/mpi/StructureDefinition/ee-mpi-patient-verified"
 * author ^type.targetProfile[1] = "https://fhir.ee/spd/StructureDefinition/ee-spd-practitioner-role"
+* author ^comment = "The patient (digital signing) or the PractitionerRole of the healthcare worker who pre-fills the PET (paper signing). A PractitionerRole author is stored and returned with its version, as PractitionerRole/{id}/_history/{version}."
 
 * identifier 0..0
 * authored 0..0

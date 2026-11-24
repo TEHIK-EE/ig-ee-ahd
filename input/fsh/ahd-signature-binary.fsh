@@ -2,7 +2,7 @@ Profile: AHDSignedBinary
 Parent: Binary
 Id: ahd-signed-binary
 Title: "AHD response signature (Binary)"
-Description: "Binary resource of the AHD questionnaire response in asice container"
+Description: "ASiC-E container with the signed PET (QuestionnaireResponse) as JSON and at most one PDF, the rendering the patient signed. The service verifies the signatures and stores the container; every signer must be the patient of the PET."
 * ^url = "https://fhir.ee/ahd/StructureDefinition/ahd-signed-binary"
 * ^status = #draft
 * ^version = "1.0.0"

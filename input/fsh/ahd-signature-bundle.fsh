@@ -2,7 +2,7 @@ Profile: AHDSignedBundle
 Parent: Bundle
 Id: ahd-signed-bundle
 Title: "AHD data bundle (Bundle)"
-Description: "Bundle of data consisting of questionnaire response and the signature"
+Description: "Paper signing of a PET: a collection Bundle with the PET and its signature Provenance, sent in the bundle parameter of QuestionnaireResponse/$complete. The Provenance refers to the PET by the fullUrl of its entry."
 * ^url = "https://fhir.ee/ahd/StructureDefinition/ahd-signed-bundle"
 * ^status = #draft
 * ^version = "1.0.0"
@@ -28,14 +28,6 @@ Description: "Bundle of data consisting of questionnaire response and the signat
 * link 0..0
 
 * entry 2..2
-* entry.resource 1..1
-* entry.id 0..0
-* entry.extension 0..0
-* entry.modifierExtension 0..0
-* entry.link 0..0
-* entry.search 0..0
-* entry.request 0..0
-* entry.response 0..0
 
 * entry ^slicing.discriminator[0].type = #profile
 * entry ^slicing.discriminator[0].path = "resource"
@@ -45,12 +37,36 @@ Description: "Bundle of data consisting of questionnaire response and the signat
   provenance 1..1
 
 * entry[QRContent].fullUrl 0..1
+* entry[QRContent].fullUrl ^comment = "A temporary id such as urn:uuid:..., to which Provenance.target refers."
 * entry[QRContent].resource 1..1
 * entry[QRContent].resource only AHDQuestionnaireResponse
 
 * entry[provenance].fullUrl 0..1
 * entry[provenance].resource 1..1
 * entry[provenance].resource only AHDSignatureProvenance
+
+* entry.resource 1..1
+* entry.id 0..0
+* entry.extension 0..0
+* entry.modifierExtension 0..0
+* entry.link 0..0
+* entry.search 0..0
+* entry.request 0..0
+* entry.response 0..0
+* entry[QRContent].id 0..0
+* entry[QRContent].extension 0..0
+* entry[QRContent].modifierExtension 0..0
+* entry[QRContent].link 0..0
+* entry[QRContent].search 0..0
+* entry[QRContent].request 0..0
+* entry[QRContent].response 0..0
+* entry[provenance].id 0..0
+* entry[provenance].extension 0..0
+* entry[provenance].modifierExtension 0..0
+* entry[provenance].link 0..0
+* entry[provenance].search 0..0
+* entry[provenance].request 0..0
+* entry[provenance].response 0..0
 
 * signature 0..0
 * issues 0..0

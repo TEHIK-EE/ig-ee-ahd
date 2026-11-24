@@ -2,7 +2,7 @@ Profile: AHDTrusteeSignedBinary
 Parent: Binary
 Id: ahd-trustee-signed-binary
 Title: "AHD trustee's signature (Binary)"
-Description: "Binary resource of the AHD RelatedPerson in asice container"
+Description: "ASiC-E container with the signed trusted person (RelatedPerson) as JSON and at most one PDF, the rendering the person signed. The service verifies the signatures and stores the container; every signer must be the invited person."
 * ^url = "https://fhir.ee/ahd/StructureDefinition/ahd-trustee-signed-binary"
 * ^status = #draft
 * ^version = "1.0.0"
