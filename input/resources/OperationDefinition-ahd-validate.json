@@ -1,0 +1,39 @@
+{
+  "resourceType": "OperationDefinition",
+  "id": "ahd-validate",
+  "url": "https://fhir.ee/ahd/OperationDefinition/ahd-validate",
+  "version": "1.0.0",
+  "name": "AHDQuestionnaireResponseValidate",
+  "title": "PET validation ($validate)",
+  "status": "active",
+  "kind": "operation",
+  "experimental": false,
+  "publisher": "TEHIK",
+  "description": "UC-AHD-068 as a separate service: validates a PET for confirmation without storing it - the confirmation checks with the signing method, without the signature checks; a healthcare worker author's role is not compared with the session, so a healthcare worker may validate a PET another healthcare worker wrote. A PET with an id is validated as the next version of that stored PET, one without an id as a new PET. The answer is HTTP 200 with an OperationOutcome - an information issue when the PET passes, otherwise the error of the first failed content check. A PET that breaks its profile, a malformed request, an authorization failure, an unknown PET, a missing valid questionnaire and system errors keep their own HTTP status.",
+  "affectsState": false,
+  "code": "validate",
+  "resource": [
+    "QuestionnaireResponse"
+  ],
+  "system": false,
+  "type": true,
+  "instance": false,
+  "parameter": [
+    {
+      "name": "resource",
+      "use": "in",
+      "min": 1,
+      "max": "1",
+      "documentation": "The PET (QuestionnaireResponse) to validate. May be posted as the request body directly or as this parameter of a Parameters resource.",
+      "type": "Resource"
+    },
+    {
+      "name": "return",
+      "use": "out",
+      "min": 1,
+      "max": "1",
+      "documentation": "Validation result: an information issue when the PET passes, otherwise the error issue of the first failed check.",
+      "type": "OperationOutcome"
+    }
+  ]
+}

@@ -81,7 +81,7 @@ Profile: [AHD content](StructureDefinition-ahd-content.html)
 | `POST /QuestionnaireResponse/$validate` | Validate a PET for confirmation without storing it (UC-AHD-068). | See [PET validation](#pet-validation). |
 | `POST /QuestionnaireResponse/{id}/$cancel` | Cancel a confirmed PET (UC-AHD-056). | Unknown id: `404` `AHD-010`. Only a `completed` PET (`AHD-043`). A representative gets `403` `AHD-037`. No input parameters. Creates an `entered-in-error` version and returns HTTP 200 with an empty body. In the same transaction a pending invitation linked to the PET is deleted together with its trusted-person record, and a valid trusted person of the PET gets a new version with the status `cancelled`. |
 
-Operations: [PET confirmation](OperationDefinition-ahd-complete.html) and [PET cancellation](OperationDefinition-ahd-cancel.html). The definitions of `$pdf` (`ahd-pdf`) and `$validate` (`ahd-validate`) are served by the service, see [OperationDefinition](#operationdefinition-operation-contracts).
+Operations: [PET confirmation](OperationDefinition-ahd-complete.html), [PET cancellation](OperationDefinition-ahd-cancel.html), [PET PDF request](OperationDefinition-ahd-pdf.html) and [PET validation](OperationDefinition-ahd-validate.html).
 
 Search parameters:
 
@@ -195,7 +195,7 @@ Profile: [AHD counselling result](StructureDefinition-ahd-counseling-result.html
 | `GET /Observation` | Search counselling decisions (UC-AHD-054). | `patient` is mandatory. Only decisions whose latest version is `final` are returned, the latest decision first. A healthcare worker searching a patient whose health record is closed gets an empty Bundle with the warning `AHD-009`. |
 | `POST /Observation/{id}/$cancel` | Cancel a counselling decision (UC-AHD-069). | Physician of the registering organisation only (`403` `AHD-059`). Unknown id: `404` `AHD-047`. The decision must be `final` (`AHD-057`) and not linked to any PET (`AHD-058`). No input parameters. Creates an `entered-in-error` version and returns HTTP 200 with an empty body. |
 
-The definition of `$cancel` (`ahd-observation-cancel`) is served by the service, see [OperationDefinition](#operationdefinition-operation-contracts).
+Operation: [Counselling decision cancellation](OperationDefinition-ahd-observation-cancel.html).
 
 Search parameters:
 
@@ -1569,14 +1569,15 @@ Operations and custom search parameters:
 
 - [PET confirmation](OperationDefinition-ahd-complete.html)
 - [PET cancellation](OperationDefinition-ahd-cancel.html)
+- [PET PDF request](OperationDefinition-ahd-pdf.html)
+- [PET validation](OperationDefinition-ahd-validate.html)
+- [Counselling decision cancellation](OperationDefinition-ahd-observation-cancel.html)
 - [Trusted-person invitation acceptance](OperationDefinition-ahd-task-complete.html)
 - [Trusted-person invitation rejection](OperationDefinition-ahd-task-reject.html)
 - [Trusted-person confirmation](OperationDefinition-ahd-trustee-confirm.html)
 - [Latest counselling decision](SearchParameter-ahd-counseling-last.html)
 - [Search by PET id](SearchParameter-ahd-questionnaire-response-id.html)
 
-<!-- DECISION(client): ahd-pdf, ahd-validate and ahd-observation-cancel are not IG artefacts. If the client adds them to input/resources, replace the next paragraph with links to OperationDefinition-ahd-pdf.html, OperationDefinition-ahd-validate.html and OperationDefinition-ahd-observation-cancel.html and link them from the resource sections. -->
-
-The definitions of `QuestionnaireResponse/$pdf` (`ahd-pdf`), `QuestionnaireResponse/$validate` (`ahd-validate`) and `Observation/{id}/$cancel` (`ahd-observation-cancel`) are not part of this guide; the service serves them, together with the other five, through [`GET /OperationDefinition`](#operationdefinition-operation-contracts).
+The service serves the same eight operation definitions through [`GET /OperationDefinition`](#operationdefinition-operation-contracts).
 
 Any change to the service `CapabilityStatement`, these conformance resources, endpoint rules or examples must be reflected in this page and republished in the IG.

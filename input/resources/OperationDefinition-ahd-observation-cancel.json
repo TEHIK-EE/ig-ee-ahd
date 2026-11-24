@@ -1,0 +1,21 @@
+{
+  "resourceType": "OperationDefinition",
+  "id": "ahd-observation-cancel",
+  "url": "https://fhir.ee/ahd/OperationDefinition/ahd-observation-cancel",
+  "version": "1.0.0",
+  "name": "AHDObservationCancel",
+  "title": "Counseling decision cancellation ($cancel)",
+  "status": "active",
+  "kind": "operation",
+  "experimental": false,
+  "publisher": "TEHIK",
+  "description": "UC-AHD-069: cancels a mistakenly registered counseling decision. A new version with status entered-in-error is created. Only a physician of the registering organisation may cancel, and only a decision no PET has been confirmed against. The operation accepts no input parameters and answers HTTP 200 with an empty body.",
+  "affectsState": true,
+  "code": "cancel",
+  "resource": [
+    "Observation"
+  ],
+  "system": false,
+  "type": false,
+  "instance": true
+}

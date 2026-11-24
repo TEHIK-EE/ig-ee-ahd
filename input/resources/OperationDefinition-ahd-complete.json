@@ -22,8 +22,9 @@
       "use": "in",
       "min": 0,
       "max": "1",
-      "documentation": "Digitally signed PET (ASiC-E container) as a Binary resource.",
-      "type": "Binary"
+      "documentation": "Digitally signed PET (ASiC-E container) as a Binary resource. The signed PET must not carry the computed signature deadline (ahd-signature-deadline); such a container is rejected with AHD-085.",
+      "type": "Binary",
+      "targetProfile": ["https://fhir.ee/ahd/StructureDefinition/ahd-signed-binary"]
     },
     {
       "name": "bundle",
@@ -31,7 +32,8 @@
       "min": 0,
       "max": "1",
       "documentation": "Collection Bundle with the QuestionnaireResponse and the paper-signing Provenance.",
-      "type": "Bundle"
+      "type": "Bundle",
+      "targetProfile": ["https://fhir.ee/ahd/StructureDefinition/ahd-signed-bundle"]
     },
     {
       "name": "questionnaireResponse",

@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "name": "AHDTrusteeInvitationComplete",
   "title": "Trusted person invitation acceptance ($complete)",
-  "status": "draft",
+  "status": "active",
   "kind": "operation",
   "experimental": false,
   "publisher": "TEHIK",
@@ -23,7 +23,8 @@
       "min": 1,
       "max": "1",
       "documentation": "Digitally signed trusted person (ASiC-E container) as a Binary resource.",
-      "type": "Binary"
+      "type": "Binary",
+      "targetProfile": ["https://fhir.ee/ahd/StructureDefinition/ahd-trustee-signed-binary"]
     },
     {
       "name": "task",
