@@ -12,7 +12,7 @@ status: draft # draft | active | retired | unknown
 version: 0.1.0
 fhirVersion: 5.0.0 # https://www.hl7.org/fhir/valueset-FHIR-version.html
 copyrightYear: 2026+
-releaseLabel: trial-use
+releaseLabel: ci-build
 # license: CC0-1.0 # https://www.hl7.org/fhir/valueset-spdx-license.html
 # jurisdiction: urn:iso:std:iso:3166#US "United States of America" # https://www.hl7.org/fhir/valueset-jurisdiction.html
 publisher:
@@ -30,11 +30,11 @@ dependencies:
   ee.fhir.spd:
     id: eespd
     version: current
-    uri: https://build.fhir.org/ig/TEHIK-EE/ig-ee-spd/ImplementationGuide-ee.fhir.spd.json
+    uri: https://fhir.ee/spd/ImplementationGuide/ee.fhir.spd
   ee.fhir.qre:
     id: eeqre
     version: current
-    uri: https://build.fhir.org/ig/TEHIK-EE/ig-ee-qre/ImplementationGuide-ee.fhir.qre.json
+    uri: https://fhir.ee/qre/ImplementationGuide/ee.fhir.qre
 #   hl7.fhir.us.core: 3.1.0
 #   hl7.fhir.us.mcode:
 #     id: mcode
@@ -77,6 +77,11 @@ pages:
 # parameters:
 #   excludettl: true
 #   validation: [allow-any-extensions, no-broken-links]
+parameters:
+  # The PET profile forbids narrative (QuestionnaireResponse.text 0..0)
+  no-narrative:
+    - QuestionnaireResponse/AHDQuestionnaireResponseExample
+    - QuestionnaireResponse/ahd-questionnaire-response-prefilled-example
 #
 # ╭────────────────────────────────────────────menu.xml────────────────────────────────────────────╮
 # │ The menu property will be used to generate the input/menu.xml file. The menu is represented    │
@@ -164,6 +169,10 @@ groups:
     description: "Example resources that are referenced in this IG, but are from external systems."
     resources:
       - Patient/200
+      - Patient/404
+      - Practitioner/practitioner-example
+      - Organization/organization-example
+      - PractitionerRole/practitioner-role-example
 # groups:
 #   GroupA:
 #     name: Group A
@@ -230,3 +239,4 @@ instanceOptions:
   # if InstanceOf references a profile:
   #
   # setId: always # always | standalone-only
+  setId: standalone-only

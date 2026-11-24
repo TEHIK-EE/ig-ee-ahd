@@ -22,7 +22,7 @@
       "use": "in",
       "min": 1,
       "max": "1",
-      "documentation": "Collection Bundle with the RelatedPerson and the paper-signing Provenance.",
+      "documentation": "Collection Bundle with the RelatedPerson and the paper-signing Provenance. The RelatedPerson carries the reference to the patient's valid confirmed PET (ahd-questionnaire-response-reference), to which the trusted person is linked, and the status completed (ahd-trustee-status). The service assigns the id of the trusted person and sets active; the Provenance target and agent.who refer to the fullUrl of the RelatedPerson entry.",
       "type": "Bundle",
       "targetProfile": ["https://fhir.ee/ahd/StructureDefinition/ahd-trustee-signed-bundle"]
     },
