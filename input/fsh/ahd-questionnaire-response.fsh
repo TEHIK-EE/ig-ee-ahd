@@ -32,8 +32,7 @@ Description: "The content of the PET: the patient's answers to the PET questionn
 
 
 * questionnaire 1..1
-* questionnaire = "https://fhir.ee/qre/Questionnaire-AHD|1.0.0"
-* questionnaire ^comment = "The service checks that the PET refers to the valid PET questionnaire in QRE (AHD-014, AHD-015)."
+* questionnaire ^comment = "The canonical of the PET questionnaire with its business version, for example https://fhir.ee/qre/Questionnaire-AHD|1.0.0. The profile does not fix the version: the service checks that the PET refers to the PET questionnaire that is valid in QRE at the time of the request (AHD-014, AHD-015)."
 
 * status 1..1
 * status from AHDQuestionnaireResponseStatusVS (required)
