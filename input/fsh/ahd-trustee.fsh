@@ -27,11 +27,11 @@ Description: "The trusted person who represents the patient's wishes when the pa
 * extension contains
     AHDQuestionnaireResponseReference named questionnaireResponse 1..1 and AHDTrusteeStatus named status 1..1
 * extension ^slicing.rules = #closed
-* extension[questionnaireResponse] ^comment = "The patient's valid confirmed PET, to which the trusted person is linked. RelatedPerson/$confirm must send it. The signed RelatedPerson of an invitation acceptance need not carry it; the acceptance sets it."
+* extension[questionnaireResponse] ^comment = "The patient's valid confirmed PET, to which the trusted person is linked. RelatedPerson/$confirm must name the patient's valid confirmed PET, the signed RelatedPerson of an invitation acceptance the PET of the invitation (AHD-089 otherwise)."
 * extension[status] ^comment = "RelatedPerson/$confirm must send completed (AHD-035). The signed RelatedPerson of an invitation acceptance need not carry it; the acceptance sets it."
 
 * identifier 1..*
-* identifier ^comment = "The personal code of the trusted person. In responses the identifiers, name and telecom come from MPI."
+* identifier ^comment = "The personal code of the trusted person. In responses the identifiers, name and telecom come from MPI; a name, phone number or e-mail address sent in a request is not used, and a trusted person without a phone number and an e-mail address in MPI is rejected (AHD-069)."
 
 * active 1..1
 * active ^comment = "True only for a valid (completed) trusted person. The service sets the value on confirmation and acceptance."

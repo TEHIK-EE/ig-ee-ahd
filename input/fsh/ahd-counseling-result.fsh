@@ -74,7 +74,7 @@ Description: "The counselling decision of a physician stating whether the patien
 * note.time 0..0
 * note.author[x] 0..0
 * note ^condition[+] = "ahd-counseling-reason"
-* note ^comment = "Required for a negative decision. A reason on any decision must have the minimum number of letters set in the service configuration (AHD-076)."
+* note ^comment = "Required for a negative decision. A reason on any decision must have the minimum number of letters set in the service configuration (AHD-076) and must not be longer than the configured free-text limit, by default 1000 characters (AHD-090)."
 * bodySite 0..0
 * bodyStructure 0..0
 * method 0..0

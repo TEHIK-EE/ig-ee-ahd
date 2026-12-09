@@ -9,7 +9,7 @@
   "kind": "operation",
   "experimental": false,
   "publisher": "TEHIK",
-  "description": "UC-AHD-055: confirms a patient's end-of-life directive (PET). Input is exactly one of: a digitally signed PET as a Binary (signedBinary) or a QuestionnaireResponse and Provenance collection Bundle for paper signing (bundle). On the digital path the signatures of the ASiC-E container are verified by the signature validation service and the verified container is stored together with the confirmed PET. The operation answers HTTP 200 with a Parameters resource. A missing or invalid signature is rejected with HTTP 400 (AHD-055); when the signature validation service is unavailable or the container cannot be stored, the operation answers HTTP 500 (AHD-003) and the PET is not confirmed.",
+  "description": "UC-AHD-055: confirms a patient's end-of-life directive (PET). Input is exactly one of: a digitally signed PET as a Binary (signedBinary) or a QuestionnaireResponse and Provenance collection Bundle for paper signing (bundle); another parameter is rejected with AHD-007, a repeated one with AHD-008. On the instance level the PET in the bundle or container must carry the id of the URL (AHD-091 otherwise). On the digital path the signatures of the ASiC-E container are verified by the signature validation service and the verified container is stored together with the confirmed PET. The operation answers HTTP 200 with a Parameters resource. A missing or invalid signature is rejected with HTTP 400 (AHD-055); when the signature validation service is unavailable or the container cannot be stored, the operation answers HTTP 500 (AHD-003) and the PET is not confirmed.",
   "affectsState": true,
   "code": "complete",
   "resource": ["QuestionnaireResponse"],

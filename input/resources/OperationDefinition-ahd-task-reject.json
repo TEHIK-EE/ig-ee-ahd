@@ -9,7 +9,7 @@
   "kind": "operation",
   "experimental": false,
   "publisher": "TEHIK",
-  "description": "UC-AHD-060 alternative flow 2.2.1: the invitation recipient rejects the trusted person invitation. The operation accepts no input parameters.",
+  "description": "UC-AHD-060 alternative flow 2.2.1: the invitation recipient rejects the trusted person invitation. The operation accepts no input parameters: any parameter is rejected with AHD-007, an empty Parameters resource is accepted.",
   "affectsState": true,
   "code": "reject",
   "resource": ["Task"],

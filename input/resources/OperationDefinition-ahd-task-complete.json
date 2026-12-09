@@ -9,7 +9,7 @@
   "kind": "operation",
   "experimental": false,
   "publisher": "TEHIK",
-  "description": "UC-AHD-060: the invitation recipient accepts the trusted person invitation with a digitally signed RelatedPerson (ASiC-E container). The signatures are verified by the signature validation service, the signer must be the invited person, and the verified container is stored together with the accepted trusted person. The operation answers HTTP 200 with a Parameters resource. A missing or invalid signature is rejected with HTTP 400 (AHD-055) and a signer other than the invited person with HTTP 400 (AHD-079); when the signature validation service is unavailable or the container cannot be stored, the operation answers HTTP 500 (AHD-003) and the invitation is not accepted.",
+  "description": "UC-AHD-060: the invitation recipient accepts the trusted person invitation with a digitally signed RelatedPerson (ASiC-E container). The signatures are verified by the signature validation service, the signer must be the invited person, and the verified container is stored together with the accepted trusted person. Another parameter is rejected with AHD-007, a repeated one with AHD-008. The operation answers HTTP 200 with a Parameters resource. A missing or invalid signature is rejected with HTTP 400 (AHD-055) and a signer other than the invited person with HTTP 400 (AHD-079); when the signature validation service is unavailable or the container cannot be stored, the operation answers HTTP 500 (AHD-003) and the invitation is not accepted.",
   "affectsState": true,
   "code": "complete",
   "resource": ["Task"],
@@ -22,7 +22,7 @@
       "use": "in",
       "min": 1,
       "max": "1",
-      "documentation": "Digitally signed trusted person (ASiC-E container) as a Binary resource. The signed RelatedPerson need not carry the PET reference, the status extension or active; the acceptance sets them.",
+      "documentation": "Digitally signed trusted person (ASiC-E container) as a Binary resource. The signed RelatedPerson must name the PET of the invitation in ahd-questionnaire-response-reference (AHD-089 otherwise); it need not carry the status extension or active, which the acceptance sets.",
       "type": "Binary",
       "targetProfile": ["https://fhir.ee/ahd/StructureDefinition/ahd-trustee-signed-binary"]
     },

@@ -24,7 +24,7 @@
       "use": "in",
       "min": 0,
       "max": "1",
-      "documentation": "PET logical id (ahdNNN). Exactly one of _id, patient and patient.identifier is required, none of them with questionnaireResponse.",
+      "documentation": "PET logical id (ahd-NNN). Exactly one of _id, patient and patient.identifier is required, none of them with questionnaireResponse.",
       "type": "string"
     },
     {
@@ -48,7 +48,7 @@
       "use": "in",
       "min": 0,
       "max": "1",
-      "documentation": "Printout to sign: PAPER or DIGITAL. DIGITAL only for the patient and a prefilled PET or, with questionnaireResponse, also a confirmed one; PAPER only for a healthcare worker and, on a confirmed PET, only with trusteeIdentifier.",
+      "documentation": "Printout to sign: PAPER or DIGITAL. DIGITAL only for the patient and a prefilled PET or, with questionnaireResponse, also a confirmed one; PAPER only for a healthcare worker and, on a confirmed PET, only with trusteeIdentifier. Must match the ahd-signed-digitally extension of the printed PET: DIGITAL on false gives AHD-039, PAPER on true AHD-031; without the extension forSigning decides, and the trusted person printout of a confirmed PET is not checked.",
       "type": "code"
     },
     {

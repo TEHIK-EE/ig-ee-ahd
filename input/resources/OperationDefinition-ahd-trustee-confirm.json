@@ -9,7 +9,7 @@
   "kind": "operation",
   "experimental": false,
   "publisher": "TEHIK",
-  "description": "UC-AHD-058: a healthcare worker adds and confirms a trusted person who signed on paper during the appointment. Input is a collection Bundle with the RelatedPerson and the paper-signing Provenance.",
+  "description": "UC-AHD-058: a healthcare worker adds and confirms a trusted person who signed on paper during the appointment. Input is a collection Bundle with the RelatedPerson and the paper-signing Provenance; another parameter is rejected with AHD-007, a repeated one with AHD-008.",
   "affectsState": true,
   "code": "confirm",
   "resource": ["RelatedPerson"],
@@ -22,7 +22,7 @@
       "use": "in",
       "min": 1,
       "max": "1",
-      "documentation": "Collection Bundle with the RelatedPerson and the paper-signing Provenance. The RelatedPerson carries the reference to the patient's valid confirmed PET (ahd-questionnaire-response-reference), to which the trusted person is linked, and the status completed (ahd-trustee-status). The service assigns the id of the trusted person and sets active; the Provenance target and agent.who refer to the fullUrl of the RelatedPerson entry.",
+      "documentation": "Collection Bundle with the RelatedPerson and the paper-signing Provenance. The RelatedPerson carries the reference to the patient's valid confirmed PET (ahd-questionnaire-response-reference; AHD-089 when missing or another), to which the trusted person is linked, and the status completed (ahd-trustee-status). The service assigns the id of the trusted person and sets active; the Provenance target and agent.who refer to the fullUrl of the RelatedPerson entry.",
       "type": "Bundle",
       "targetProfile": ["https://fhir.ee/ahd/StructureDefinition/ahd-trustee-signed-bundle"]
     },
