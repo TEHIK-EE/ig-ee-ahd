@@ -2,7 +2,7 @@ Profile: AHDTrustee
 Parent: RelatedPerson
 Id: ahd-trustee
 Title: "AHD trustee (RelatedPerson)"
-Description: "Patient can request a trustee who will represent thir wishes when the patient is incapable of doing so. Difference with witness: witness represents the patient in the AHD signing process when the trustee represents the patient's wishes when the AHD has activated."
+Description: "The trusted person who represents the patient's wishes when the patient can no longer do so. A trusted person is added by an invitation that the invited person accepts with a digital signature (Task/$complete), or confirmed on paper by a healthcare worker (RelatedPerson/$confirm). The witness, in contrast, signs a paper PET on behalf of the patient."
 * ^url = "https://fhir.ee/ahd/StructureDefinition/ahd-trustee"
 * ^status = #draft
 * ^version = "1.0.0"
@@ -27,10 +27,14 @@ Description: "Patient can request a trustee who will represent thir wishes when 
 * extension contains
     AHDQuestionnaireResponseReference named questionnaireResponse 1..1 and AHDTrusteeStatus named status 1..1
 * extension ^slicing.rules = #closed
+* extension[questionnaireResponse] ^comment = "The patient's valid confirmed PET, to which the trusted person is linked. RelatedPerson/$confirm must name the patient's valid confirmed PET, the signed RelatedPerson of an invitation acceptance the PET of the invitation (AHD-089 otherwise)."
+* extension[status] ^comment = "RelatedPerson/$confirm must send completed (AHD-035). An invitation acceptance sets it to completed."
 
 * identifier 1..*
+* identifier ^comment = "The personal code of the trusted person. In responses the identifiers, name and telecom come from MPI; a name, phone number or e-mail address sent in a request is not used, and a trusted person without a phone number and an e-mail address in MPI is rejected (AHD-069)."
 
 * active 1..1
+* active ^comment = "True only for a valid (completed) trusted person. The service sets the value on confirmation and acceptance."
 
 * patient 1..1
 * patient only Reference(Patient)

@@ -9,7 +9,7 @@
   "kind": "operation",
   "experimental": false,
   "publisher": "TEHIK",
-  "description": "UC-AHD-056: cancels a confirmed patient's end-of-life directive (PET). A new version with status entered-in-error is created. The operation accepts no input parameters and answers HTTP 200 with an empty body.",
+  "description": "UC-AHD-056: cancels a confirmed patient's end-of-life directive (PET). A new version with status entered-in-error is created. In the same transaction a pending trusted person invitation linked to the PET is deleted together with its trusted person record, and a valid trusted person of the PET gets a new version with the status cancelled. The operation accepts no input parameters (any parameter is rejected with AHD-007, an empty Parameters resource is accepted) and answers HTTP 200 with an empty body.",
   "affectsState": true,
   "code": "cancel",
   "resource": ["QuestionnaireResponse"],

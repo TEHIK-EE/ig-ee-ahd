@@ -1,0 +1,82 @@
+{
+  "resourceType": "OperationDefinition",
+  "id": "ahd-pdf",
+  "url": "https://fhir.ee/ahd/OperationDefinition/ahd-pdf",
+  "version": "1.0.0",
+  "name": "AHDQuestionnaireResponsePdf",
+  "title": "PET PDF request ($pdf)",
+  "status": "active",
+  "kind": "operation",
+  "experimental": false,
+  "publisher": "TEHIK",
+  "description": "UC-AHD-052: generates a PDF representation of the latest prefilled or confirmed PET selected by _id, patient or patient.identifier, optionally as a printout for signing (forSigning, trusteeIdentifier), or of the unsaved changes of a saved prefilled or confirmed PET given as questionnaireResponse.",
+  "affectsState": false,
+  "code": "pdf",
+  "resource": [
+    "QuestionnaireResponse"
+  ],
+  "system": false,
+  "type": true,
+  "instance": false,
+  "parameter": [
+    {
+      "name": "_id",
+      "use": "in",
+      "min": 0,
+      "max": "1",
+      "documentation": "PET logical id (ahd-NNN). Exactly one of _id, patient and patient.identifier is required, none of them with questionnaireResponse.",
+      "type": "string"
+    },
+    {
+      "name": "patient",
+      "use": "in",
+      "min": 0,
+      "max": "1",
+      "documentation": "Patient MPI id or Patient/{id} reference.",
+      "type": "string"
+    },
+    {
+      "name": "patient.identifier",
+      "use": "in",
+      "min": 0,
+      "max": "1",
+      "documentation": "Patient identifier token, optionally system|value.",
+      "type": "string"
+    },
+    {
+      "name": "forSigning",
+      "use": "in",
+      "min": 0,
+      "max": "1",
+      "documentation": "Printout to sign: PAPER or DIGITAL. DIGITAL only for the patient and a prefilled PET or, with questionnaireResponse, also a confirmed one; PAPER only for a healthcare worker and, on a confirmed PET, only with trusteeIdentifier. Must match the ahd-signed-digitally extension of the printed PET: DIGITAL on false gives AHD-039, PAPER on true AHD-031; without the extension forSigning decides, and the trusted person printout of a confirmed PET is not checked.",
+      "type": "code"
+    },
+    {
+      "name": "trusteeIdentifier",
+      "use": "in",
+      "min": 0,
+      "max": "1",
+      "documentation": "Identifier of the trusted person to add, as system|value. Only with forSigning=PAPER and for a healthcare worker who may confirm a trusted person (physician, dentist, nurse or midwife); the person must meet the UC-AHD-058 conditions.",
+      "type": "string"
+    },
+    {
+      "name": "questionnaireResponse",
+      "use": "in",
+      "min": 0,
+      "max": "1",
+      "documentation": "Unsaved changes of a saved prefilled or confirmed PET to print for signing, with the id of the stored PET. Only with forSigning and the caller's permission to save the PET: PAPER for a healthcare worker, for a confirmed PET only for a physician, dentist, nurse or midwife, and DIGITAL for the patient; checked as the in-progress save checks it and not stored.",
+      "type": "QuestionnaireResponse",
+      "targetProfile": [
+        "https://fhir.ee/ahd/StructureDefinition/ahd-content"
+      ]
+    },
+    {
+      "name": "return",
+      "use": "out",
+      "min": 1,
+      "max": "1",
+      "documentation": "Generated PDF as a FHIR Binary resource with contentType application/pdf.",
+      "type": "Binary"
+    }
+  ]
+}

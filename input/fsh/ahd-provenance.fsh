@@ -2,7 +2,7 @@ Profile: AHDSignatureProvenance
 Parent: Provenance
 Id: ahd-signature-provenance
 Title: "AHD signature data (Provenance)"
-Description: "Data about the signing process of the AHD questionnaire response. Provides info about when the signing occurred, whether the signer was the patient or a capable witness and the signature itself."
+Description: "Signature data of a confirmed PET version: when the PET was signed and whether the signer was the patient or a witness on behalf of the patient. On paper signing the healthcare worker sends it in the ahd-signed-bundle; on digital signing the service creates it from the signature and links the stored ASiC-E container in entity."
 * ^url = "https://fhir.ee/ahd/StructureDefinition/ahd-signature-provenance"
 * ^status = #draft
 * ^version = "1.0.0"
@@ -23,12 +23,11 @@ Description: "Data about the signing process of the AHD questionnaire response. 
 * id 0..1
 * meta.versionId 0..1
 * meta.lastUpdated 0..1
-* meta.lastUpdated ^short = "Paberil allkirjastatud PETi kehtivuse alguse aeg"
-* meta.lastUpdated ^comment = "Kasutatakse juhul, kui PET on allkirjastatud paberil ja tahteavaldus on TISi kantud läbi TJT."
 * meta.profile 1..1
 
 * target 1..1
 * target only Reference(AHDQuestionnaireResponse)
+* target ^comment = "In the paper-signing Bundle: the fullUrl of the PET entry; with QuestionnaireResponse/{id}/$complete also QuestionnaireResponse/{id} of the stored PET (AHD-020). In responses: the signed PET version."
 
 * patient 1..1
 * patient only Reference(https://fhir.ee/mpi/StructureDefinition/ee-mpi-patient-verified)
@@ -36,8 +35,8 @@ Description: "Data about the signing process of the AHD questionnaire response. 
 * recorded 0..0
 * occurred[x] 1..1
 * occurred[x] only dateTime
-* occurred[x] ^short = "Digiallkirjastatud PET kehtivuse alguse aeg"
-* occurred[x] ^comment = "Digiallkirjastatud PETi puhul on see allkirjastamise ajatempli. Kasutatakse juhul kui PET täidetakse läbi Terviseportaali"
+* occurred[x] ^short = "Allkirjastamise aeg"
+* occurred[x] ^comment = "For a paper signature the healthcare worker sends the signing time with a time zone; for a digital signature the service takes the time from the signature. The time must not be earlier than the positive counselling decision (AHD-040)."
 
 * policy 0..0
 * location 0..0
@@ -53,6 +52,7 @@ Description: "Data about the signing process of the AHD questionnaire response. 
 * agent.type 0..0
 * agent.role 1..1
 * agent.role from AHDSignerRoleVS (required)
+* agent.role ^comment = "datasubject when the patient signs, legal when the witness signs on behalf of the patient."
 * agent.role.id 0..0 
 * agent.role.extension 0..0
 * agent.role.text  0..0
@@ -68,15 +68,18 @@ Description: "Data about the signing process of the AHD questionnaire response. 
 
 * agent.who 1..1
 * agent.who only Reference(https://fhir.ee/mpi/StructureDefinition/ee-mpi-patient-verified or AHDWitness)
+* agent.who ^comment = "The patient of the PET, or the witness named on the PET, in the same form as in the ahd-witness-reference extension or as the same MPI person (AHD-060)."
 
 * agent.onBehalfOf 0..1
 * agent.onBehalfOf only Reference(Patient)
 * agent.onBehalfOf ^type.targetProfile[0] = "https://fhir.ee/mpi/StructureDefinition/ee-mpi-patient-verified"
+* agent.onBehalfOf ^comment = "Required when the witness signs: the patient of the PET (AHD-061). Absent when the patient signs."
 
 
 
 
 * entity 0..1
+* entity ^comment = "Set by the service on digital signing: the stored ASiC-E container. A paper signature has no entity."
 * entity.role 1..1
 * entity.role = #source
 * entity.id 0..0

@@ -2,7 +2,7 @@ Profile: AHDWitness
 Parent: RelatedPerson
 Id: ahd-witness
 Title: "AHD witness (RelatedPerson)"
-Description: "If the patient is physically incapable of filling out their AHD document and signing it (while being capable of decision-making), a witness must be provided who will fill out the content in paper form sign the document on their behalf. Difference with trustee: witness represents the patient in the AHD signing process when the trustee represents the patient's wishes when the AHD has activated."
+Description: "The witness who signs a paper PET on behalf of a patient who is capable of decision-making but cannot sign. The service returns the witness by its witness id (GET /RelatedPerson/{witness id}); identifiers, name and active come from the witness's MPI record, and patient is the patient of the PET. The trusted person, in contrast, represents the patient's wishes after the PET has been confirmed."
 * ^url = "https://fhir.ee/ahd/StructureDefinition/ahd-witness"
 * ^status = #draft
 * ^version = "1.0.0"
@@ -23,7 +23,7 @@ Description: "If the patient is physically incapable of filling out their AHD do
 * extension 0..*
 * extension contains AHDWitnessIdentity named mpiIdentity 1..1
 * extension[mpiIdentity] ^short = "Tunnistaja isik MPI-s"
-* extension[mpiIdentity] ^definition = "Viide tunnistajale kui isikule MPI-s. Erineb RelatedPerson.patient väärtusest, mis viitab patsiendile, kellele tehakse PET."
+* extension[mpiIdentity] ^definition = "Reference to the witness as a person in MPI. It differs from RelatedPerson.patient, which refers to the patient the PET is made for."
 * modifierExtension 0..0
 
 * active 1..1

@@ -2,7 +2,7 @@ Profile: AHDCounselingResult
 Parent: Observation
 Id: ahd-counseling-result
 Title: "AHD consultation result (Observation)"
-Description: "AHD consultation data stating whether the patient is allowed to sign their decision. If the consultant decides the patient should not be able to sign their document, the consultant must provide a reason."
+Description: "The counselling decision of a physician stating whether the patient may confirm their PET. A negative decision must give the reason in note."
 * ^url = "https://fhir.ee/ahd/StructureDefinition/ahd-counseling-result"
 * ^status = #draft
 * ^version = "1.0.0"
@@ -54,11 +54,13 @@ Description: "AHD consultation data stating whether the patient is allowed to si
 
 * encounter 0..1
 * encounter only Reference(Encounter)
+* encounter ^comment = "Not supported by the service: a decision with an encounter reference is rejected (AHD-072)."
 
 * issued 0..0
 * performer 1..1
 * performer only Reference(PractitionerRole)
 * performer ^type.targetProfile = "https://fhir.ee/spd/StructureDefinition/ee-spd-practitioner-role"
+* performer ^comment = "The PractitionerRole of the session physician in the session organisation. It is stored and returned with its version, as PractitionerRole/{id}/_history/{version}."
 
 
 * value[x] 1..1
@@ -72,6 +74,7 @@ Description: "AHD consultation data stating whether the patient is allowed to si
 * note.time 0..0
 * note.author[x] 0..0
 * note ^condition[+] = "ahd-counseling-reason"
+* note ^comment = "Required for a negative decision. A reason on any decision must have the minimum number of letters set in the service configuration (AHD-076) and must not be longer than the configured free-text limit, by default 1000 characters (AHD-090)."
 * bodySite 0..0
 * bodyStructure 0..0
 * method 0..0

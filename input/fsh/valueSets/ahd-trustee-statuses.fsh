@@ -1,7 +1,7 @@
 ValueSet: AHDTrusteeStatusVS
 Id: ahd-trustee-status-vs
 Title: "AHD trustee status value set"
-Description: "Status values defining the trustee (partly depends on the request). A subsection of FHIR statuses with Estonian designation. Requested = ootel, Completed = kehtiv, Rejected = tagasilükatud, Cancelled = tühistatud."
+Description: "Statuses of the trusted person, with Estonian designations: requested = ootel (pending invitation), completed = kehtiv (valid), rejected = tagasilükatud (invitation rejected), cancelled = tühistatud (the PET was cancelled, or a duplicate was resolved when the patient's MPI records were linked)."
 * ^url = "https://fhir.ee/ahd/ValueSet/ahd-trustee-status-vs"
 * ^status = #draft
 * ^version = "1.0.0"

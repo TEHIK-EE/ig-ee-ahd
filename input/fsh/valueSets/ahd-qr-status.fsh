@@ -1,7 +1,7 @@
 ValueSet: AHDQuestionnaireResponseStatusVS
 Id: ahd-questionnaire-response-status
 Title: "AHD QuestionnaireResponse status value set"
-Description: "Acceptable statuses for filled out AHD content. In-progress defines AHD that has been started but not finished. Completed states a finished AHD. Entered in error defines AHD that has been cancelled"
+Description: "Statuses of the PET: in-progress for a pre-filled PET, completed for a confirmed (signed) PET and entered-in-error for a cancelled PET."
 * ^status = #draft
 * ^experimental = false
 * http://hl7.org/fhir/questionnaire-answers-status#in-progress

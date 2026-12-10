@@ -1,7 +1,7 @@
 Extension: AHDTrusteeStatus
 Id: ahd-trustee-status
 Title: "AHD trustee status (Code)"
-Description: "Status that shows whether the trustee has accepted the request. The statuses are ootel (Requested), kehtiv (Completed), tagasilükatud (Rejected), tühistatud (Cancelled)."
+Description: "Status of the trusted person: requested (ootel, pending invitation), completed (kehtiv, valid), rejected (tagasilükatud, invitation rejected) or cancelled (tühistatud: the PET was cancelled, or a duplicate was resolved when the patient's MPI records were linked). A removed trusted person is deleted and has no status. RelatedPerson/$confirm must send completed (AHD-035); an invitation acceptance sets it to completed."
 * ^url = "https://fhir.ee/ahd/StructureDefinition/ahd-trustee-status"
 * ^status = #draft
 * ^version = "1.0.0"
