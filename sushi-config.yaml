@@ -82,7 +82,7 @@ pages:
 parameters:
   # The PET profile forbids narrative (QuestionnaireResponse.text 0..0)
   no-narrative:
-    - QuestionnaireResponse/AHDQuestionnaireResponseExample
+    - QuestionnaireResponse/ahd-questionnaire-response-example
     - QuestionnaireResponse/ahd-questionnaire-response-prefilled-example
 #
 # ╭────────────────────────────────────────────menu.xml────────────────────────────────────────────╮
@@ -172,9 +172,9 @@ groups:
     resources:
       - Patient/200
       - Patient/404
-      - Practitioner/practitioner-example
-      - Organization/organization-example
-      - PractitionerRole/practitioner-role-example
+      - Practitioner/spd-practitioner-example
+      - Organization/spd-organization-example
+      - PractitionerRole/spd-practitioner-role-example
 # groups:
 #   GroupA:
 #     name: Group A

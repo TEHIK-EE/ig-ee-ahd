@@ -46,7 +46,7 @@ InstanceOf: EESPDPractitioner
 Usage: #example
 Title: "SPD practitioner example"
 Description: "Example physician who registers the counselling decision. The data comes from SPD."
-* id = "practitioner-example"
+* id = "spd-practitioner-example"
 * active = true
 * identifier[0].system = "https://fhir.ee/sid/pid/est/ni"
 * identifier[0].value = "38101010021"
@@ -61,7 +61,7 @@ InstanceOf: EESPDOrganization
 Usage: #example
 Title: "SPD organization example"
 Description: "Example healthcare provider where the counselling takes place. The data comes from SPD."
-* id = "organization-example"
+* id = "spd-organization-example"
 * active = true
 * name = "Kesklinna Perearstikeskus"
 * type.coding.system = "https://fhir.ee/CodeSystem/organisatsiooni-tyyp"
@@ -75,7 +75,7 @@ InstanceOf: EESPDPractitionerRole
 Usage: #example
 Title: "SPD practitioner role example"
 Description: "Example role of the physician in the healthcare provider, used as the PET author, the counselling decision performer and the invitation requester. The data comes from SPD; the PET service stores the reference with the role's SPD version."
-* id = "practitioner-role-example"
+* id = "spd-practitioner-role-example"
 * active = true
 * practitioner = Reference(PractitionerExample)
 * organization = Reference(OrganizationExample)

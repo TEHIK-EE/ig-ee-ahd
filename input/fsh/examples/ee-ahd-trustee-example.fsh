@@ -29,7 +29,7 @@ InstanceOf: TrusteeRequestTask
 Usage: #example
 Title: "AHD trustee request"
 Description: "An invitation that the patient created and the invited person has accepted, as a read returns it. On creation focus and requestedPerformer carry the personal code of the invited person (identifier); the service creates the trusted-person record and returns the references to it."
-* id = "trustee-request-task-example"
+* id = "ahd-trustee-request-task-example"
 * status = #completed
 * intent = #proposal
 * code.text = "Usaldusisikuks olemise kinnitamine"
@@ -43,7 +43,7 @@ Instance: AHDTrusteeConfirmInline
 InstanceOf: AHDTrustee
 Usage: #inline
 * active = true
-* extension[questionnaireResponse].valueReference = Reference(QuestionnaireResponse/AHDQuestionnaireResponseExample)
+* extension[questionnaireResponse].valueReference = Reference(QuestionnaireResponse/ahd-questionnaire-response-example)
 * extension[status].valueCode = #completed
 * patient = Reference(Patient/200)
 * relationship.coding[0].system = "https://fhir.ee/CodeSystem/olemi-seos"

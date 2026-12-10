@@ -51,6 +51,7 @@ InstanceOf: AHDQuestionnaireResponse
 Usage: #example
 Title: "AHD questionnaire response - digitally signed"
 Description: "A confirmed PET that the patient wrote and signed digitally. The questionnaire is published in QRE."
+* id = "ahd-questionnaire-response-example"
 * status = #completed
 * questionnaire = "https://fhir.ee/qre/Questionnaire-AHD|1.0.0"
 * subject = Reference(AHDPatientExample)
@@ -81,7 +82,7 @@ Usage: #inline
 * status = #completed
 * questionnaire = "https://fhir.ee/qre/Questionnaire-AHD|1.0.0"
 * subject = Reference(Patient/200)
-* author = Reference(PractitionerRole/practitioner-role-example)
+* author = Reference(PractitionerRole/spd-practitioner-role-example)
 * language = #et
 * extension[signedDigitally].valueBoolean = false
 * extension[witness].valueReference.identifier.system = "urn:oid:1.3.6.1.4.1.28284.6.2.2.1"

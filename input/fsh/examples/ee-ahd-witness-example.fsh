@@ -4,7 +4,7 @@ Usage: #example
 Title: "AHD witness"
 Description: "A PET witness as a read by the witness id returns it: the identifiers, name and active come from the witness's MPI record (ahd-witness-identity), and patient is the patient of the PET that names the witness."
 
-* id = "ahd-witness-example"
+* id = "witness-example"
 * active = true
 
 
