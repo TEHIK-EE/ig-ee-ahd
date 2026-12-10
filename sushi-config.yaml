@@ -7,7 +7,7 @@ id: ee.fhir.ahd
 canonical: https://fhir.ee/ahd
 name: AHD-IG
 title: Advance Healthcare Directive (PET, patsiendi elulõpu tahteavaldus)
-description: Implementation guide for Advanced Healthcare Directive in Estonia 
+description: Implementation guide for Advance Healthcare Directive in Estonia 
 status: draft # draft | active | retired | unknown
 version: 0.1.0
 fhirVersion: 5.0.0 # https://www.hl7.org/fhir/valueset-FHIR-version.html

@@ -1,5 +1,7 @@
 This page describes the public FHIR R5 contract of the PET (patient's end-of-life directive) service. The runtime `GET /ahd/fhir/metadata` response is authoritative for a deployed environment.
 
+The page describes version 0.1.7 of the service. An environment that still runs 0.1.6 does not yet have the refusals `AHD-092` (a hidden counselling decision) and `AHD-093` (a deceased patient), the `PractitionerRole/spd-{number}` form of the practitioner role references, or the questionnaire version check behind `AHD-014`.
+
 ### Base URL and headers
 
 The FHIR endpoint is available below the service context path:
@@ -9,8 +11,6 @@ https://{environment-host}/ahd/fhir
 ```
 
 Requests and responses use `application/fhir+json`. Bundle transaction and batch interactions are not supported (`405` `AHD-087`).
-
-<!-- DECISION(xroad): the service itself does not require X-Road tracing headers. If the requirement is dropped, delete the next sentence; nothing else on the page depends on it. -->
 
 Calls are protected by the upTIS security layer and must carry the authorization and X-Road tracing headers required by the environment.
 
@@ -29,8 +29,6 @@ Every interaction is authorized for the caller's role; a refusal is HTTP 403 `AH
 - **Healthcare worker**: physician, dentist, nurse or midwife.
 - **Physician**: a healthcare worker with the physician qualification. Interactions marked *physician* refuse every other healthcare worker, a dentist included.
 - **Trusted person** and **invitation recipient**: authenticate in the patient role; the service decides from its own trusted-person data whether the caller is the trusted person or the invited person of another patient.
-
-<!-- DECISION(authz): the table below lists roles only. If the permission names are to be published, add a column with the permission names per route here and name the physician-only permissions in the paragraph above. -->
 
 | Interaction | Patient | Representative | Healthcare worker | Trusted person, invitation recipient |
 | --- | --- | --- | --- | --- |
@@ -70,7 +68,7 @@ Profile: [AHD content](StructureDefinition-ahd-content.html)
 
 A PET names the PET questionnaire with its business version in `questionnaire`, for example `https://fhir.ee/qre/Questionnaire-AHD|1.0.0`. The profile does not fix the version: the service accepts the version that is valid in QRE at the time of the request and rejects any other with `400` `AHD-014`, which names the valid one; `$validate` reports it as an `AHD-014` issue in its HTTP 200 answer. When a new questionnaire version becomes valid in QRE, clients send it from that moment; a pre-filled PET of the earlier version is sent again with the new version before it can be saved or confirmed. Stored PETs of earlier versions stay readable.
 
-The questionnaire, the profiles and this guide are versioned independently. A new questionnaire version needs no profile change and no new release of the service; its latest version is published among the examples of this guide, and the guide gets a new patch version. A changed profile comes with a new release of the service and at least a new minor version of the guide; a breaking change raises the major version.
+The questionnaire, the profiles and this guide are versioned independently. A new questionnaire version needs no profile change and no new release of the service; the questionnaire is published in the questionnaire registry (QRE), not in this guide. A changed profile comes with a new release of the service and at least a new minor version of the guide; a breaking change raises the major version.
 
 | Method and path | Description | Main business rules |
 | --- | --- | --- |
@@ -178,8 +176,6 @@ A read (`GET /QuestionnaireResponse/{id}`) and a search, also with `_summary=tru
 - the latest valid counselling decision of the patient or a linked identity is positive, and
 - its date is the PET's creation date or later, both dates in Europe/Tallinn time.
 
-<!-- DECISION(client): retention rule. The sentence below states the automatic deletion of an unsigned pre-filled PET as the service documentation tells the client; the client may decide to describe only the extension. -->
-
 The deadline is the decision date plus a configured number of days. The PET can be signed throughout the deadline date; the automatic cleanup deletes the unsigned PET after the Tallinn midnight that ends that date. When no such period is configured, no deadline is returned. A confirmed or cancelled PET, a version read (`_history/{versionId}`), the PDF and the `$validate` answer carry no deadline.
 
 The deadline is computed for each response and never stored. A submitted `ahd-signature-deadline` in the request body (create, update, the `$complete` paper bundle, `$validate`, `$pdf`) is removed before the profile validation, so a PET read from the API can be sent back unchanged. A digitally signed PET must not carry it: the signed content must match the stored PET, so the client removes the extension before building the container, and a container whose PET carries it is rejected with `AHD-085` (see [Digital signing](#digital-signing)).
@@ -280,7 +276,7 @@ Search parameters:
 | `patient` | `0..1` | Patient MPI id or chained `patient.identifier`; required for a patient, representative or healthcare worker search when `ahd-questionnaire-response-id` is absent. |
 | `identifier` | `0..1` | Personal code or `RelatedPerson/{id}`; required when a trusted person searches for themself. |
 | `active` | `0..1` | `true` (valid, status `completed`) or `false` (any other status). A healthcare worker may query only `active=true` (`AHD-035` otherwise) and gets only valid trusted persons also without `active`. |
-| `status` | `0..*` | Status of the trusted person: `requested`, `completed`, `rejected` or `cancelled`; comma-separated, for example `status=requested,completed`. Another value: `AHD-035`. A healthcare worker may query only `completed` (`AHD-035` otherwise). Given with `active`, both conditions apply. |
+| `status` | `0..*` | Status of the trusted person: `requested`, `completed`, `rejected` or `cancelled`; comma-separated, for example `status=requested,completed`. See [AHD trustee status](SearchParameter-ahd-trustee-status.html). Another value: `AHD-035`. A healthcare worker may query only `completed` (`AHD-035` otherwise). Given with `active`, both conditions apply. |
 | `ahd-questionnaire-response-id` | `0..1` | PET id. |
 | `_revinclude` | `0..1` | Only `Provenance:target`. |
 | `_profile` | `1..1` | One profile URL without a version: `https://fhir.ee/ahd/StructureDefinition/ahd-trustee`; the search returns trusted persons only. Missing: `AHD-006`; any other profile, the witness profile included, or a comma-separated list: `AHD-035`. |
@@ -448,8 +444,6 @@ The signing time is taken from the signature (the trusted OCSP or timestamp time
 
 Invalid input and failed business rules return an `OperationOutcome`. `issue.details.coding.code` is the error code (system `https://ahd.tehik.ee/issue`); clients must evaluate the HTTP status and the code, not the text. Unexpected failures, including failures inside the FHIR framework, return HTTP 500 `AHD-001` without technical detail. A partner-service failure returns `AHD-003` naming the partner service and, when available, the partner's own error code and text; personal codes in identifier parameters of that text are replaced with `[REMOVED]` and the text is cut to 500 characters. `AHD-009` and `AHD-038` also occur as warnings of a successful response, see [Response warnings](#response-warnings).
 
-<!-- DECISION(client): the full code table is published here. If the client publishes the codes as a CodeSystem, replace the table with a link to it and keep the paragraphs before and after the table. -->
-
 | Code | HTTP | Meaning |
 | --- | --- | --- |
 | `AHD-001` | 500 | Internal server error. |
@@ -595,9 +589,7 @@ The requests of one authenticated user are limited, by default to 100 per second
 
 The JSON examples are complete FHIR resources that satisfy the mandatory elements of the PET profiles. Answers (`item`) are omitted. Identifiers and headers are illustrative.
 
-The example instances of this guide show the same resources with answers: a [digitally signed PET](QuestionnaireResponse-ahd-questionnaire-response-example.html), a [pre-filled PET with the signature deadline](QuestionnaireResponse-ahd-questionnaire-response-prefilled-example.html), a [paper confirmation request with a witness](Parameters-ahd-complete-paper-request-example.html), a [digital signature Provenance](Provenance-ahd-signature-provenance-example.html), the [counselling decisions](Observation-ahd-counseling-positive-result-example.html), an [invitation](Task-trustee-request-task-example.html), a [trusted person](RelatedPerson-ahd-trustee-example.html), a [trusted-person paper confirmation request](Parameters-ahd-trustee-confirm-request-example.html) and a [witness](RelatedPerson-witness-example.html).
-
-<!-- DECISION(client): personal codes in the examples are the illustrative values used by the service documentation; the client may replace them with a placeholder or a test person of the IG examples. -->
+The example instances of this guide show the same resources with answers: a [digitally signed PET](QuestionnaireResponse-ahd-questionnaire-response-example.html), a [pre-filled PET with the signature deadline](QuestionnaireResponse-ahd-questionnaire-response-prefilled-example.html), a [paper confirmation request with a witness](Parameters-ahd-complete-paper-request-example.html), a [digital signature Provenance](Provenance-ahd-signature-provenance-example.html), the [counselling decisions](Observation-ahd-counseling-positive-result-example.html), an [invitation](Task-ahd-trustee-request-task-example.html), a [trusted person](RelatedPerson-ahd-trustee-example.html), a [trusted-person paper confirmation request](Parameters-ahd-trustee-confirm-request-example.html) and a [witness](RelatedPerson-witness-example.html).
 
 <a id="example-read"></a>
 #### Read and version-read requests
@@ -1603,6 +1595,7 @@ Operations and custom search parameters:
 - [Trusted-person confirmation](OperationDefinition-ahd-trustee-confirm.html)
 - [Latest counselling decision](SearchParameter-ahd-counseling-last.html)
 - [Search by PET id](SearchParameter-ahd-questionnaire-response-id.html)
+- [Trusted persons by status](SearchParameter-ahd-trustee-status.html)
 
 The service serves the same eight operation definitions through [`GET /OperationDefinition`](#operationdefinition-operation-contracts).
 

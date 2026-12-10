@@ -1,4 +1,4 @@
-## Advanced healthcare directive (Patsiendi elulõpu tahteavaldus - PET)
+## Advance healthcare directive (Patsiendi elulõpu tahteavaldus - PET)
 
 FHIR implementation guide of the Estonian advanced healthcare directive (PET) service.
 
