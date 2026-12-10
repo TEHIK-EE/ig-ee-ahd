@@ -23,7 +23,7 @@ Description: "The witness who signs a paper PET on behalf of a patient who is ca
 * extension 0..*
 * extension contains AHDWitnessIdentity named mpiIdentity 1..1
 * extension[mpiIdentity] ^short = "Tunnistaja isik MPI-s"
-* extension[mpiIdentity] ^definition = "Viide tunnistajale kui isikule MPI-s. Erineb RelatedPerson.patient väärtusest, mis viitab patsiendile, kellele tehakse PET."
+* extension[mpiIdentity] ^definition = "Reference to the witness as a person in MPI. It differs from RelatedPerson.patient, which refers to the patient the PET is made for."
 * modifierExtension 0..0
 
 * active 1..1

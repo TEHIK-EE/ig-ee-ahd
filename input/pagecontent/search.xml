@@ -1,0 +1,9 @@
+<div xmlns="http://www.w3.org/1999/xhtml">
+  <p/>
+  <form action="https://www.google.com/search" method="get" target="_blank">
+    <input type="text" name="q" placeholder="Search this IG"/>
+    <input type="hidden" name="q" value="site:https://github.tehik.ee/ig-ee-ahd"/>
+    <input type="submit" value="Search"/>
+  </form>
+  <p/>
+</div>

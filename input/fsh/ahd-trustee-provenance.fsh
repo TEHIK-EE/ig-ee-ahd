@@ -36,7 +36,7 @@ Description: "Signature data of a trusted person who agrees to represent the pat
 * occurred[x] 1..1
 * occurred[x] only dateTime
 * occurred[x] ^short = "Allkirjastamise aeg"
-* occurred[x] ^comment = "Paberil kinnitamisel saadab tervishoiutöötaja allkirjastamise aja; digiallkirja korral võtab teenus aja allkirjast, ajata allkirja korral serveri aja."
+* occurred[x] ^comment = "For a paper confirmation the healthcare worker sends the signing time; for a digital signature the service takes the time from the signature, or the server time when the signature carries none."
 
 
 * policy 0..0

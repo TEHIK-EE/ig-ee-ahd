@@ -1,0 +1,14 @@
+{
+  "resourceType": "SearchParameter",
+  "id": "ahd-trustee-status",
+  "url": "https://fhir.ee/ahd/SearchParameter/ahd-trustee-status",
+  "name": "AhdTrusteeStatus",
+  "status": "active",
+  "description": "Search for trusted persons (RelatedPerson) by the status of the latest version: requested | completed | rejected | cancelled. Several values are separated by a comma. The status is carried in the ahd-trustee-status extension and resolved by the PET search service, so expression is deliberately unset.",
+  "code": "status",
+  "base": [
+    "RelatedPerson"
+  ],
+  "type": "token",
+  "processingMode": "normal"
+}

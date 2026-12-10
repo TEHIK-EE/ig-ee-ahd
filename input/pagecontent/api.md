@@ -16,7 +16,7 @@ Calls are protected by the upTIS security layer and must carry the authorization
 
 | Header | Use |
 | --- | --- |
-| `Authorization: Bearer {token}` | Access token of the upTIS authorization service. Required on every route except `GET /metadata`, `GET /OperationDefinition` and `GET /OperationDefinition/{id}`. A machine-to-machine (service) token is refused on all other routes, except the version reads of the Integrity service (see [Version reads](#version-reads)). |
+| `Authorization: Bearer {token}` | Access token of the upTIS authorization service. Required on every route except `GET /metadata`, `GET /OperationDefinition` and `GET /OperationDefinition/{id}`. A machine-to-machine (service) token is refused on all other routes, except the version reads of the Integrity service (see [Version reads](#version-reads)). An expired or unknown session is answered with HTTP 401; when the authorization service does not answer or fails, the answer is HTTP 500 `AHD-003`. |
 | `Accept-Language` | Language of displays and question texts: `et` (`et-EE`), `en` (`en-US`, `en-GB`) or `ru` (`ru-RU`); the first supported tag wins, Estonian otherwise. See [Language and code displays](#language-and-code-displays). |
 | `Prefer: return=OperationOutcome` | On a read by id, returns the response warnings instead of the resource. See [Response warnings](#response-warnings). |
 
@@ -68,7 +68,7 @@ A route or interaction that is not in the table, for example a read by id that t
 
 Profile: [AHD content](StructureDefinition-ahd-content.html)
 
-A PET names the PET questionnaire with its business version in `questionnaire`, for example `https://fhir.ee/qre/Questionnaire-AHD|1.0.0`. The profile does not fix the version: the service accepts the version that is valid in QRE at the time of the request and rejects any other with `AHD-014`, which names the valid one. When a new questionnaire version becomes valid in QRE, clients send it from that moment; a pre-filled PET of the earlier version is sent again with the new version before it can be saved or confirmed. Stored PETs of earlier versions stay readable.
+A PET names the PET questionnaire with its business version in `questionnaire`, for example `https://fhir.ee/qre/Questionnaire-AHD|1.0.0`. The profile does not fix the version: the service accepts the version that is valid in QRE at the time of the request and rejects any other with `400` `AHD-014`, which names the valid one; `$validate` reports it as an `AHD-014` issue in its HTTP 200 answer. When a new questionnaire version becomes valid in QRE, clients send it from that moment; a pre-filled PET of the earlier version is sent again with the new version before it can be saved or confirmed. Stored PETs of earlier versions stay readable.
 
 The questionnaire, the profiles and this guide are versioned independently. A new questionnaire version needs no profile change and no new release of the service; its latest version is published among the examples of this guide, and the guide gets a new patch version. A changed profile comes with a new release of the service and at least a new minor version of the guide; a breaking change raises the major version.
 
@@ -76,8 +76,8 @@ The questionnaire, the profiles and this guide are versioned independently. A ne
 | --- | --- | --- |
 | `GET /QuestionnaireResponse/{id}` | Read the current PET version (UC-AHD-052). | Unknown id: `404` `AHD-010`. Another patient's PET: `403` `AHD-037`. A healthcare worker reading a cancelled (`entered-in-error`) PET gets `403` `AHD-037`. A healthcare worker reading a pre-filled PET of a patient whose health record is closed gets `403` `AHD-009`. |
 | `GET /QuestionnaireResponse/{id}/_history/{versionId}` | Read a specific PET version (UC-AHD-052). | Both ids are mandatory. Unknown or deleted PET or version: `404` `AHD-010`. The Integrity service reads the stored version, see [Version reads](#version-reads). |
-| `POST /QuestionnaireResponse` | Create a pre-filled PET (UC-AHD-050). | `status` must be `in-progress`. The body is validated against its declared profile (`400` with the validation issues), then the patient scope (`AHD-037`), status (`AHD-035`), profile (`AHD-004`, `AHD-005`), questionnaire (`AHD-014`, `AHD-015`), the health record of a healthcare worker's patient (`403` `AHD-086` when closed) and content are checked. Fails with `AHD-011` when the patient or a linked person already has a pre-filled or confirmed PET. |
-| `PUT /QuestionnaireResponse/{id}` | Update a pre-filled PET (UC-AHD-050). | Path id and body `id` must match. Unknown or deleted id: `404` `AHD-010`. Another patient's PET: `403` `AHD-037`. Only a PET whose latest version is `in-progress` can be updated (`AHD-012`); the patient must stay the same person: another patient than the stored one or a person linked to it in MPI gives `AHD-019`. Other checks as on create. See [Patient of a PET](#patient-of-a-pet). |
+| `POST /QuestionnaireResponse` | Create a pre-filled PET (UC-AHD-050). | `status` must be `in-progress`. The body is validated against its declared profile (`400` with the validation issues), then the patient scope (`AHD-037`), status (`AHD-035`), profile (`AHD-004`, `AHD-005`), questionnaire (`AHD-014`, `AHD-015`), the health record of a healthcare worker's patient (`403` `AHD-086` when closed) and content are checked. Fails with `AHD-011` when the patient or a linked person already has a pre-filled or confirmed PET. A patient whom MPI records as deceased gets `AHD-093`. |
+| `PUT /QuestionnaireResponse/{id}` | Update a pre-filled PET (UC-AHD-050). | Path id and body `id` must match. Unknown or deleted id: `404` `AHD-010`. Another patient's PET: `403` `AHD-037`. Only a PET whose latest version is `in-progress` can be updated (`AHD-012`); the patient must stay the same person: another patient than the stored one or a person linked to it in MPI gives `AHD-019`. Other checks as on create. See [Patient of a PET](#patient-of-a-pet). A patient whom MPI records as deceased gets `AHD-093`. |
 | `DELETE /QuestionnaireResponse/{id}` | Delete a pre-filled PET (UC-AHD-051). | A healthcare worker cannot delete a PET of a patient whose health record is closed (`403` `AHD-086`). Only an `in-progress` PET can be deleted (`AHD-033`). HTTP 204. |
 | `GET /QuestionnaireResponse` | Search PETs (UC-AHD-052). | `patient` or `_id` is required (`AHD-006`). |
 | `POST /QuestionnaireResponse/$complete` | Confirm a new PET (UC-AHD-055). | See [PET confirmation](#pet-confirmation). |
@@ -134,7 +134,7 @@ Errors:
 
 `questionnaireResponse` carries a pre-filled or confirmed PET that has been saved at least once, with the changes not yet saved and the `id` of the stored PET. The PDF is always the printout to sign, as a changed confirmed PET is signed again, and has no pre-filled marker. With `forSigning=PAPER` it has a signature section for the witness of the given PET or, without one, the patient, and with `trusteeIdentifier` also the trusted person's. With `forSigning=DIGITAL` it is the PDF for the signature container, with the digital signing method and the patient as the signer; the client puts the same unsaved QuestionnaireResponse into the container as JSON. It shows the answers, the patient and the witness of the given PET and the stored PET's id in the footer; the PET itself is not stored. The parameter names the PET, so `_id`, `patient` and `patient.identifier` are not given with it.
 
-The body is validated against the declared profile before the operation (`400` with the validation issues, an unparseable body `FEST_021`). The stored PET is then found and authorized as by `_id`; with `forSigning=PAPER` the changes of a `completed` PET are printed only for a physician, dentist, nurse or midwife (`403` `AHD-037`). The changes are checked as the update of a pre-filled PET checks them, without requiring the mandatory answers: patient scope (`AHD-037`), `status` `in-progress` or `completed` (`AHD-035`), profile (`AHD-004`, `AHD-005`), questionnaire (`AHD-014`, `AHD-015`) and the content rules of the PET, including the witness (see [Witness reference](#witness-reference)).
+The body is validated against the declared profile before the operation (`400` with the validation issues, an unparseable body `FEST_021`). The stored PET is then found and authorized as by `_id`; with `forSigning=PAPER` the changes of a `completed` PET are printed only for a physician, dentist, nurse or midwife (`403` `AHD-037`). The changes are checked as the update of a pre-filled PET checks them, without requiring the mandatory answers: patient scope (`AHD-037`), `status` `in-progress` or `completed` (`AHD-035`), profile (`AHD-004`, `AHD-005`), questionnaire (`AHD-014`, `AHD-015`) and the content rules of the PET, including the witness (see [Witness reference](#witness-reference)); a patient whom MPI records as deceased gets `AHD-093`.
 
 Errors after the profile validation of the body and before the PET is looked up:
 
@@ -161,7 +161,7 @@ The caller is the patient or a physician. A PET marked as digitally signed is re
 - counselling decision of the patient and the linked persons: no valid positive decision gives `AHD-013`, a later negative decision `AHD-056`;
 - digital signing: the signer must be the PET's patient (`AHD-078`); the signing time must not precede the counselling decision (`AHD-040`);
 - paper signing: the signature Provenance (see [Paper signing](#paper-signing)); its signing time must not precede the counselling decision (`AHD-040`) and must not be in the future (`AHD-088`);
-- the content rules of the PET, including the witness (see [Witness reference](#witness-reference)), and finally the signing method in the [`ahd-signed-digitally`](StructureDefinition-ahd-signed-digitally.html) extension (`AHD-030`): a patient author signs digitally (`AHD-039`), a healthcare worker author on paper (`AHD-031`).
+- the content rules of the PET, including the witness (see [Witness reference](#witness-reference)); a patient whom MPI records as deceased gets `AHD-093`, on both signing paths; and finally the signing method in the [`ahd-signed-digitally`](StructureDefinition-ahd-signed-digitally.html) extension (`AHD-030`): a patient author signs digitally (`AHD-039`), a healthcare worker author on paper (`AHD-031`).
 
 The counselling decision is checked again inside the storing transaction, so a concurrent registration or cancellation of a decision gives the same codes.
 
@@ -169,7 +169,7 @@ The counselling decision is checked again inside the storing transaction, so a c
 
 `POST /QuestionnaireResponse/$validate` takes the PET as the request body or as the `resource` parameter. A PET with an `id` is validated as the next version of that stored PET, one without an `id` as a new PET. The operation runs the confirmation checks in the same order, including the signing method, but without the signature checks. A healthcare worker author need not match the session's healthcare worker; a patient author must be the session patient.
 
-The response is HTTP 200 with an `OperationOutcome`: one `information` issue when the PET passes, otherwise the error issue of the first failed check of the PET itself with the confirmation's code, for example `AHD-054`, `AHD-035` for an invalid `status` or `language`, or `AHD-013`. A PET that breaks its profile is rejected with `400`. A malformed request (`AHD-006`, `AHD-007`, `AHD-008`, or `AHD-035` when `resource` is not a QuestionnaireResponse), the patient scope (`403` `AHD-037`), an unknown PET (`404` `AHD-010`), a missing questionnaire (`AHD-015`) and system errors keep their own HTTP status.
+The response is HTTP 200 with an `OperationOutcome`: one `information` issue when the PET passes, otherwise the error issue of the first failed check of the PET itself with the confirmation's code, for example `AHD-054`, `AHD-035` for an invalid `status` or `language`, `AHD-013`, or `AHD-093` for a patient whom MPI records as deceased. A PET that breaks its profile is rejected with `400`. A malformed request (`AHD-006`, `AHD-007`, `AHD-008`, or `AHD-035` when `resource` is not a QuestionnaireResponse), the patient scope (`403` `AHD-037`), a health record closed to the healthcare worker (`403` `AHD-086`), an unknown PET (`404` `AHD-010`), a missing questionnaire (`AHD-015`) and system errors keep their own HTTP status.
 
 ##### Signature deadline
 
@@ -203,9 +203,9 @@ Profile: [AHD counselling result](StructureDefinition-ahd-counseling-result.html
 
 | Method and path | Description | Main business rules |
 | --- | --- | --- |
-| `POST /Observation` | Register a counselling decision (UC-AHD-053). | Physician only. A session patient must be the decision's patient or linked to it (`AHD-037`). A physician who is the decision's patient, also through a person record linked in MPI, may not register it (`403` `AHD-037`). The decision time must not be in the future (`AHD-042`). The latest valid decision must not be positive (`AHD-044`), and a positive decision must not be earlier than a later negative one (`AHD-077`). `status` must be `final` (`AHD-035`); `performer` is a `PractitionerRole` of the session physician in the session organisation (`AHD-037`); an `encounter` is not supported (`AHD-072`); the patient must be an adult (`AHD-016`, unknown age `AHD-017`). A negative decision needs a reason; a reason on any decision must have a configured minimum number of letters (`AHD-076`) and must not be longer than the configured free-text limit, by default 1000 characters, every character counted (`AHD-090`). |
+| `POST /Observation` | Register a counselling decision (UC-AHD-053). | Physician only. A session patient must be the decision's patient or linked to it (`AHD-037`). A physician who is the decision's patient, also through a person record linked in MPI, may not register it (`403` `AHD-037`). The decision time must not be in the future (`AHD-042`). The latest valid decision must not be positive (`AHD-044`), and a positive decision must not be earlier than a later negative one (`AHD-077`); when the patient's medical history is closed to the physician, either refusal is `AHD-092`, which names no decision. `status` must be `final` (`AHD-035`); `performer` is a `PractitionerRole` of the session physician in the session organisation (`AHD-037`); an `encounter` is not supported (`AHD-072`); the patient must be an adult (`AHD-016`, unknown age `AHD-017`) and must not be deceased according to MPI (`AHD-093`). A negative decision needs a reason; a reason on any decision must have a configured minimum number of letters (`AHD-076`) and must not be longer than the configured free-text limit, by default 1000 characters, every character counted (`AHD-090`). |
 | `GET /Observation` | Search counselling decisions (UC-AHD-054). | `patient` is mandatory. Only decisions whose latest version is `final` are returned, the latest decision first. A healthcare worker searching a patient whose health record is closed gets an empty Bundle with the warning `AHD-009`. |
-| `POST /Observation/{id}/$cancel` | Cancel a counselling decision (UC-AHD-069). | Physician of the registering organisation only (`403` `AHD-059`). Unknown id: `404` `AHD-047`. A physician who is the decision's patient, also through a linked person record, may not cancel it (`403` `AHD-037`, before the status and link checks). The decision must be `final` (`AHD-057`) and not linked to any PET (`AHD-058`). No input parameters. Creates an `entered-in-error` version and returns HTTP 200 with an empty body. |
+| `POST /Observation/{id}/$cancel` | Cancel a counselling decision (UC-AHD-069). | Physician of the registering organisation only (`403` `AHD-059`). Unknown id: `404` `AHD-047`. A physician who is the decision's patient, also through a linked person record, may not cancel it (`403` `AHD-037`, before the status and link checks). The decision must be `final` (`AHD-057`) and not linked to any PET (`AHD-058`). No input parameters: any parameter is rejected with `AHD-007`, after the decision is found and before the own-decision check; an empty `Parameters` body is accepted. Creates an `entered-in-error` version and returns HTTP 200 with an empty body. |
 | `GET /Observation/{id}/_history/{versionId}` | Read a counselling decision version for the Integrity validation. | Integrity service only, see [Version reads](#version-reads). A cancelled decision keeps its `final` version 1; the cancellation is version 2 (`entered-in-error`). Unknown decision or version: `404` `AHD-047`. |
 
 Operation: [Counselling decision cancellation](OperationDefinition-ahd-observation-cancel.html).
@@ -542,6 +542,8 @@ Invalid input and failed business rules return an `OperationOutcome`. `issue.det
 | `AHD-089` | 400 | The PET reference of the trusted person is missing or does not name the patient's valid confirmed PET (on acceptance, the PET of the invitation). |
 | `AHD-090` | 400 | The counselling decision reason is longer than the configured free-text limit. |
 | `AHD-091` | 400 | The PET id in the confirmation bundle or container is missing or differs from the id in the URL. |
+| `AHD-092` | 400 | A valid counselling decision blocks the new one (`AHD-044` or `AHD-077`), but the caller may not read it: a healthcare worker when the patient's medical history is closed. The text names no decision. |
+| `AHD-093` | 400 | Patient is deceased according to MPI: a PET cannot be created, updated, confirmed or printed with unsaved changes (`$pdf`), nor a counselling decision registered. `$validate` reports it as an issue in its HTTP 200 answer. |
 | `TERM-004` | 500 | A PET answer has no display in any language (read, `$pdf`). |
 | `TERM-008` | error in a search Bundle | Answer code not found in TERM; the PET search leaves out the PETs that carry it. |
 
@@ -551,7 +553,7 @@ The framework codes `FEST_019` (a modifier that the parameter does not support) 
 
 #### Request limit
 
-The requests of one authenticated user are limited, by default to 100 per second on the protected routes; the public `metadata` and `OperationDefinition` routes are not limited. A request over the limit is not processed and returns HTTP 429 with `Retry-After` (whole seconds until the limit resets, at least 1) and an `OperationOutcome` with `issue.code` `throttled` and no AHD error code; see the [example](#example-throttled). The client waits for the `Retry-After` time before it repeats the request. Requests without a token are not counted.
+The requests of one authenticated user are limited, by default to 100 per second on the protected routes; the public `metadata` and `OperationDefinition` routes are not limited. A request over the limit is not processed and returns HTTP 429 with `Retry-After` (whole seconds until the limit resets, at least 1) and an `OperationOutcome` with `issue.code` `throttled` and no AHD error code; see the [example](#example-throttled). The client waits for the `Retry-After` time before it repeats the request. FIS passes the 429 and its `Retry-After` header on to the client. Requests without a token are not counted.
 
 ### Endpoint-to-example map
 
@@ -571,7 +573,7 @@ The requests of one authenticated user are limited, by default to 100 per second
 | `POST /QuestionnaireResponse/{id}/$cancel` | [Cancel request](#example-cancel) | [Empty success](#example-empty-success) | No input parameters; any parameter `AHD-007`. |
 | `POST /Observation` | [Create decision](#example-observation-write) | [Observation](#example-observation-resource) | Physician only. |
 | `GET /Observation` | [Decision search](#example-observation-search) | [Observation Bundle](#example-observation-search-result) | `patient` and `_profile` are mandatory. |
-| `POST /Observation/{id}/$cancel` | [Cancel request](#example-cancel) | [Empty success](#example-empty-success) | No input parameters. |
+| `POST /Observation/{id}/$cancel` | [Cancel request](#example-cancel) | [Empty success](#example-empty-success) | No input parameters; any parameter `AHD-007`. |
 | `POST /Task` | [Create invitation](#example-task-write) | [Task](#example-task-resource) | Patient and the recipient's personal code are required. |
 | `GET /Task` | [Invitation search](#example-task-search) | [Task Bundle](#example-task-search-result) | Required parameters depend on the caller. |
 | `DELETE /Task/{id}` | [Delete request](#example-delete) | [No-content response](#example-no-content) | Only a `requested` invitation. |
@@ -844,7 +846,7 @@ HTTP 200 returns a `Binary` with the PDF in `data` (shortened here):
             "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
             "status": "completed",
             "subject": { "reference": "Patient/123" },
-            "author": { "reference": "PractitionerRole/77" },
+            "author": { "reference": "PractitionerRole/spd-77" },
             "language": "et"
           }
         },
@@ -924,9 +926,7 @@ Digital confirmation also returns the stored ASiC-E Binary reference. An instanc
 
 `POST /ahd/fhir/QuestionnaireResponse/ahd-123/$cancel` or `POST /ahd/fhir/Observation/ahd-500/$cancel`.
 
-<!-- DECISION(fis): the service accepts the request without a body or with an empty Parameters resource (the same for Task $reject). The decision may add a recommendation to always send an empty Parameters body. -->
-
-Both `$cancel` operations take no input parameters; the request may be sent without a body or with an empty `Parameters` resource. The PET cancellation rejects any parameter with `AHD-007`:
+Both `$cancel` operations take no input parameters and reject any parameter with `AHD-007`. The request may be sent without a body or with an empty `Parameters` resource:
 
 ```json
 {
@@ -952,7 +952,7 @@ HTTP/1.1 200 OK
   "code": { "text": "Luba kinnitada PET" },
   "subject": { "reference": "Patient/123" },
   "effectiveInstant": "2026-08-31T10:00:00+03:00",
-  "performer": [{ "reference": "PractitionerRole/77" }],
+  "performer": [{ "reference": "PractitionerRole/spd-77" }],
   "valueBoolean": true
 }
 ```
@@ -969,7 +969,7 @@ HTTP 201 returns the stored Observation with its assigned `id` and the versioned
   "code": { "text": "Luba kinnitada PET" },
   "subject": { "reference": "Patient/123" },
   "effectiveInstant": "2026-08-31T10:00:00+03:00",
-  "performer": [{ "reference": "PractitionerRole/77/_history/3" }],
+  "performer": [{ "reference": "PractitionerRole/spd-77/_history/3" }],
   "valueBoolean": true
 }
 ```
@@ -997,7 +997,7 @@ Accept: application/fhir+json
       "code": { "text": "Luba kinnitada PET" },
       "subject": { "reference": "Patient/123" },
       "effectiveInstant": "2026-08-31T10:00:00+03:00",
-      "performer": [{ "reference": "PractitionerRole/77/_history/3" }],
+      "performer": [{ "reference": "PractitionerRole/spd-77/_history/3" }],
       "valueBoolean": true
     },
     "search": { "mode": "match" }
@@ -1110,9 +1110,7 @@ Accept: application/fhir+json
 <a id="example-task-reject"></a>
 #### Reject an invitation
 
-<!-- DECISION(fis): as for $cancel, the service accepts $reject without a body or with an empty Parameters resource; the decision may add a recommendation to always send an empty Parameters body. -->
-
-`POST /ahd/fhir/Task/ahd-321/$reject` with no input parameters (any parameter gives `AHD-007`):
+`POST /ahd/fhir/Task/ahd-321/$reject` with no input parameters (any parameter gives `AHD-007`); as for `$cancel`, without a body or with an empty `Parameters` resource:
 
 ```json
 {

@@ -36,7 +36,7 @@ Description: "Signature data of a confirmed PET version: when the PET was signed
 * occurred[x] 1..1
 * occurred[x] only dateTime
 * occurred[x] ^short = "Allkirjastamise aeg"
-* occurred[x] ^comment = "Paberil allkirjastamisel saadab tervishoiutöötaja allkirjastamise aja koos ajavööndiga; digiallkirja korral võtab teenus aja allkirjast. Aeg ei tohi olla varasem kui positiivne nõustamisotsus (AHD-040)."
+* occurred[x] ^comment = "For a paper signature the healthcare worker sends the signing time with a time zone; for a digital signature the service takes the time from the signature. The time must not be earlier than the positive counselling decision (AHD-040)."
 
 * policy 0..0
 * location 0..0

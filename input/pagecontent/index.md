@@ -1,14 +1,10 @@
 > **NB!** This is a development build and should be considered as “work in progress”. This is not an official product release yet.
->
-> **Juhend on arendusjärgus ja seda täiendatakse. Tegu on MUSTANDIGA.**
 
-This implementation guide describes the advanced healthcare directive (PET, *patsiendi elulõpu tahteavaldus*) service maintained by the Health and Welfare Information Systems Centre (TEHIK). The main content is in English; names of local value sets and code systems and some element descriptions are in Estonian.
+This implementation guide describes the advanced healthcare directive (PET, *patsiendi elulõpu tahteavaldus*) service maintained by the Health and Welfare Information Systems Centre (TEHIK). The guide is in English; the names and displays of the Estonian value sets and code systems and the example answers are in Estonian.
 
-Käesolev juhend kirjeldab PETi (patsiendi elulõpu tahteavaldus) teenust, mida haldab Tervise ja Heaolu Infosüsteemide Keskus.
+### Introduction
 
-### Sissejuhatus
-
-PET on patsiendi elulõpu tahteavaldus: see annab inimesele võimaluse otsustada ette, milliseid ravisekkumisi ta soovib või ei soovi olukorras, kus ta ei ole enam otsusevõimeline.
+A PET is a patient's advance directive for the end of life: the person decides in advance which treatments they want or refuse for the time when they can no longer decide for themselves.
 
 ### Contents
 
@@ -24,6 +20,6 @@ The main flow:
 
 Persons come from MPI and healthcare workers and organisations from SPD; their resources are shown here only as examples.
 
-### Arendusvahendid ja lähtekood
+### Source code and tools
 
-Juhendi lähtekood on [GitHubis](https://github.com/TEHIK-EE/ig-ee-ahd). Juhend on koostatud [FHIR Shorthandi](https://build.fhir.org/ig/HL7/fhir-shorthand) abil.
+The source of the guide is on [GitHub](https://github.com/TEHIK-EE/ig-ee-ahd). The guide is written in [FHIR Shorthand](https://build.fhir.org/ig/HL7/fhir-shorthand).
