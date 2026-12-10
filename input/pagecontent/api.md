@@ -1,6 +1,6 @@
 This page describes the public FHIR R5 contract of the PET (patient's end-of-life directive) service. The runtime `GET /ahd/fhir/metadata` response is authoritative for a deployed environment.
 
-The page describes version 0.1.7 of the service. An environment that still runs 0.1.6 does not yet have the refusals `AHD-092` (a hidden counselling decision) and `AHD-093` (a deceased patient), the `PractitionerRole/spd-{number}` form of the practitioner role references, or the questionnaire version check behind `AHD-014`.
+The page describes version 0.1.7 of the service. An environment that still runs 0.1.6 does not yet have the refusal `AHD-092` (a hidden counselling decision), the `PractitionerRole/spd-{number}` form of the practitioner role references, or the questionnaire version check behind `AHD-014`. The refusal `AHD-093` (a deceased patient) and the health record check of `$validate` (`AHD-086`) come with the release after 0.1.7.
 
 ### Base URL and headers
 
