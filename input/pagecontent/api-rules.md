@@ -1,8 +1,8 @@
-This page describes the rules shared by several interactions of the PET service: searches, language, contact details, signing and the common rules. It is a part of the [PET FHIR API](api.html) description.
+This page describes the rules shared by several interactions of the PET service: searches, language, contact details and signing. It is a part of the [PET FHIR API](api.html) description.
 
 ### Searches
 
-The rules below apply to the Observation, Task, RelatedPerson, Provenance and Patient searches; the PET search has its own control parameters listed above.
+The rules below apply to the Observation, Task, RelatedPerson, Provenance and Patient searches; the PET search has its own control parameters, listed on the page [Resources and interactions](api-resources.html#questionnaireresponse-pet).
 
 - Only `_count`, `_page`, `_format` and `_pretty` are accepted as control parameters. `_sort`, `_summary`, `_elements`, `_contained`, `_containedType` and `_include`/`_revinclude` on a resource that does not list them are rejected with `AHD-007`, as is a paging parameter with a modifier (`_count:x`); an `_include` or `_revinclude` value not listed for the resource is rejected with `AHD-035`.
 - A malformed or out-of-range `_count` or `_page` is rejected with `AHD-035`, a second value with `AHD-008`. A missing mandatory parameter gives `AHD-006`.

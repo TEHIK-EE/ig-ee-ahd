@@ -127,4 +127,4 @@ Operations and custom search parameters:
 
 The service serves the same eight operation definitions through [`GET /OperationDefinition`](api-resources.html#operationdefinition-operation-contracts).
 
-Any change to the service `CapabilityStatement`, these conformance resources, endpoint rules or examples must be reflected in this page and republished in the IG.
+Any change to the service `CapabilityStatement`, these conformance resources, endpoint rules or examples must be reflected in these pages and republished in the IG.
