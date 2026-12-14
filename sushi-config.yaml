@@ -58,6 +58,18 @@ pages:
     title: Home
   api.md:
     title: PET FHIR API
+  api-resources.md:
+    title: PET FHIR API - Resources and interactions
+  api-rules.md:
+    title: PET FHIR API - Searches, language and signing
+  api-errors.md:
+    title: PET FHIR API - Errors
+  api-examples.md:
+    title: PET FHIR API - Examples
+  api-examples-pet.md:
+    title: PET FHIR API - PET examples
+  api-examples-other.md:
+    title: PET FHIR API - Other examples
   search.xml:
     title: Search
 #   implementation.xml:
@@ -95,7 +107,14 @@ parameters:
 # ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
 menu:
   Home: index.html
-  PET FHIR API: api.html
+  PET FHIR API:
+    Overview: api.html
+    Resources and interactions: api-resources.html
+    Searches, language and signing: api-rules.html
+    Errors: api-errors.html
+    Examples: api-examples.html
+    PET examples: api-examples-pet.html
+    Other examples: api-examples-other.html
   Artifacts: artifacts.html
 
 # ╭───────────────────────────Less Common Implementation Guide Properties──────────────────────────╮
