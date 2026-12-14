@@ -1,6 +1,6 @@
 This page describes the public FHIR R5 contract of the PET (patient's end-of-life directive) service. The runtime `GET /ahd/fhir/metadata` response is authoritative for a deployed environment.
 
-The page describes version 0.1.7 of the service. An environment that still runs 0.1.6 does not yet have the refusal `AHD-092` (a hidden counselling decision), the `PractitionerRole/spd-{number}` form of the practitioner role references, or the questionnaire version check behind `AHD-014`. The refusal `AHD-093` (a deceased patient) and the health record check of `$validate` (`AHD-086`) come with the release after 0.1.7.
+The page describes version 0.1.7 of the service. An environment that still runs 0.1.6 does not yet have the refusal `AHD-092` (a hidden counselling decision), the `PractitionerRole/spd-{number}` form of the practitioner role references, or the questionnaire version check behind `AHD-014`. The refusal `AHD-093` (a deceased patient) and the health record check of `$validate` (`AHD-086`) come with a release after 1.0.0.
 
 ### Pages of the description
 
@@ -39,7 +39,7 @@ Calls are protected by the upTIS security layer and must carry the authorization
 - `Prefer: return=representation` returns the stored resource with its assigned `id` and `meta.versionId`.
 - `Prefer: return=OperationOutcome` returns an OperationOutcome without issues.
 
-As on a read, the `return` preference must be the first item of the header. The operations (`$complete`, `$confirm`, `$cancel`, `$reject`, `$validate`, `$pdf`) do not use `Prefer`; each answers HTTP 200 with the output described for it.
+As on a read, `return` must be the only preference of the first `Prefer` header: with another preference after a comma (`return=representation, handling=strict`) the value is not recognized. The operations (`$complete`, `$confirm`, `$cancel`, `$reject`, `$validate`, `$pdf`) do not use `Prefer`; each answers HTTP 200 with the output described for it.
 
 ### Authorization
 

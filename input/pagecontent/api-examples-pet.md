@@ -55,7 +55,7 @@ Use `POST /QuestionnaireResponse` without `id` to create. Use `PUT /Questionnair
   "meta": {
     "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-content"]
   },
-  "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
+  "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.1.0",
   "status": "in-progress",
   "subject": { "reference": "Patient/123" },
   "author": { "reference": "Patient/123" },
@@ -75,7 +75,7 @@ Read and version-read return HTTP 200 with the stored resource. Create (HTTP 201
     "lastUpdated": "2026-08-31T10:01:00+03:00",
     "profile": ["https://fhir.ee/ahd/StructureDefinition/ahd-content"]
   },
-  "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
+  "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.1.0",
   "status": "in-progress",
   "subject": { "reference": "Patient/123" },
   "author": { "reference": "Patient/123" },
@@ -121,7 +121,7 @@ Accept: application/fhir+json
         "url": "https://fhir.ee/ahd/StructureDefinition/ahd-signed-digitally",
         "valueBoolean": true
       }],
-      "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
+      "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.1.0",
       "status": "completed",
       "subject": { "reference": "Patient/123" },
       "author": { "reference": "Patient/123" },
@@ -169,7 +169,7 @@ A search with `Accept-Language: en` whose displays were partly returned in Eston
         "url": "https://fhir.ee/ahd/StructureDefinition/ahd-signed-digitally",
         "valueBoolean": true
       }],
-      "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
+      "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.1.0",
       "status": "completed",
       "subject": { "reference": "Patient/123" },
       "author": { "reference": "Patient/123" },
@@ -252,7 +252,7 @@ HTTP 200 returns a `Binary` with the PDF in `data` (shortened here):
               "url": "https://fhir.ee/ahd/StructureDefinition/ahd-signed-digitally",
               "valueBoolean": false
             }],
-            "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
+            "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.1.0",
             "status": "completed",
             "subject": { "reference": "Patient/123" },
             "author": { "reference": "PractitionerRole/spd-77" },

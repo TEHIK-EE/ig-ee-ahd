@@ -130,7 +130,7 @@ HTTP 200 returns the definition (`description` shortened here):
     "url": "https://fhir.ee/ahd/StructureDefinition/ahd-signed-digitally",
     "valueBoolean": true
   }],
-  "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.0.0",
+  "questionnaire": "https://fhir.ee/qre/Questionnaire-AHD|1.1.0",
   "status": "completed",
   "subject": { "reference": "Patient/123" },
   "author": { "reference": "Patient/123" },
