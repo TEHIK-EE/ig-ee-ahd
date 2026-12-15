@@ -1,4 +1,4 @@
-// Answers that follow the PET questionnaire (Questionnaire-AHD|1.0.0 in QRE): the first PET choice,
+// Answers that follow the PET questionnaire (Questionnaire-AHD|1.1.0 in QRE): the first PET choice,
 // unacceptable conditions, the listed life-sustaining treatments,
 // refused palliative treatments, other end-of-life preferences with the free-text "other" place of death and the three confirmation statements.
 RuleSet: AHDAnswers
@@ -53,7 +53,7 @@ Title: "AHD questionnaire response - digitally signed"
 Description: "A confirmed PET that the patient wrote and signed digitally. The questionnaire is published in QRE."
 * id = "ahd-questionnaire-response-example"
 * status = #completed
-* questionnaire = "https://fhir.ee/qre/Questionnaire-AHD|1.0.0"
+* questionnaire = "https://fhir.ee/qre/Questionnaire-AHD|1.1.0"
 * subject = Reference(AHDPatientExample)
 * author = Reference(AHDPatientExample)
 * language = #et
@@ -68,7 +68,7 @@ Title: "AHD questionnaire response - pre-filled"
 Description: "A pre-filled PET written by a healthcare worker, after a positive counselling decision, with the computed signature deadline. In a response the author reference carries the PractitionerRole version. The deadline is never stored and must not be part of a digitally signed PET."
 * id = "ahd-questionnaire-response-prefilled-example"
 * status = #in-progress
-* questionnaire = "https://fhir.ee/qre/Questionnaire-AHD|1.0.0"
+* questionnaire = "https://fhir.ee/qre/Questionnaire-AHD|1.1.0"
 * subject = Reference(AHDPatientExample)
 * author = Reference(PractitionerRoleExample)
 * language = #et
@@ -80,7 +80,7 @@ Instance: AHDQuestionnaireResponsePaperInline
 InstanceOf: AHDQuestionnaireResponse
 Usage: #inline
 * status = #completed
-* questionnaire = "https://fhir.ee/qre/Questionnaire-AHD|1.0.0"
+* questionnaire = "https://fhir.ee/qre/Questionnaire-AHD|1.1.0"
 * subject = Reference(Patient/200)
 * author = Reference(PractitionerRole/spd-practitioner-role-example)
 * language = #et
