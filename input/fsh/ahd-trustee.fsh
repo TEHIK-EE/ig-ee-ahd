@@ -49,7 +49,7 @@ Description: "The trusted person who represents the patient's wishes when the pa
 * relationship.coding.code 1..1
 * relationship.coding.code = #CON
 * relationship.coding.system 1..1
-* relationship.coding.system = "https://fhir.ee/CodeSystem/olemi-seos"
+* relationship.coding.system = "http://terminology.hl7.org/CodeSystem/v3-RoleClass"
 * relationship.coding.id 0..0
 * relationship.coding.extension 0..0
 * relationship.coding.version 0..0
