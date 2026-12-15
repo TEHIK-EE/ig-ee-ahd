@@ -1,4 +1,4 @@
-This page maps the endpoints a client application calls to their request and response examples and holds the examples that are not bound to one resource. `GET /metadata` and the version reads of the integrity validation have no example. It is a part of the [PET FHIR API](api.html) description.
+This page maps the endpoints a client application calls to their request and response examples and holds the examples that are not bound to one resource. It is a part of the [PET FHIR API](api.html) description.
 
 ### Endpoint-to-example map
 

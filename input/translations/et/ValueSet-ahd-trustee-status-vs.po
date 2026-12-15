@@ -1,7 +1,0 @@
-#: ValueSet.title
-msgid "AHD trustee status value set"
-msgstr "AHD usaldusisiku oleku väärtuste kogum"
-
-#: ValueSet.description
-msgid "Statuses of the trusted person, with Estonian designations: requested = ootel (pending invitation), completed = kehtiv (valid), rejected = tagasilükatud (invitation rejected), cancelled = tühistatud (the PET was cancelled, or a duplicate was resolved when the patient's MPI records were linked)."
-msgstr "Usaldusisiku olekud koos eestikeelsete nimetustega: requested = ootel (ootel kutse), completed = kehtiv, rejected = tagasilükatud (kutsest keelduti), cancelled = tühistatud (PET tühistati või lahendati duplikaat, kui patsiendi MPI kirjed seoti)."

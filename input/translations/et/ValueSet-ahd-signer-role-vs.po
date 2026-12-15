@@ -1,7 +1,0 @@
-#: ValueSet.title
-msgid "AHD signer role value set"
-msgstr "AHD allkirjastaja rolli väärtuste kogum"
-
-#: ValueSet.description
-msgid "Signer roles of the PET signature Provenance resources. The patient signs the PET as the data subject (datasubject); a witness who signs a paper PET on behalf of the patient has the role legal. The trusted person signs their own record as the data subject."
-msgstr "PETi allkirja Provenance-ressursside allkirjastaja rollid. Patsient allkirjastab PETi andmesubjektina (datasubject); tunnistaja, kes allkirjastab paberil PETi patsiendi eest, on rollis legal. Usaldusisik allkirjastab oma kirje andmesubjektina."

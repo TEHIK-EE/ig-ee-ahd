@@ -2,6 +2,8 @@
 
 This implementation guide describes the advanced healthcare directive (PET, *patsiendi elulõpu tahteavaldus*) service maintained by the Health and Welfare Information Systems Centre (TEHIK). The guide is in English; the names and displays of the Estonian value sets and code systems and the example answers are in Estonian.
 
+The guide describes version 1.0.0 of the PET service.
+
 ### Introduction
 
 A PET is a patient's advance directive for the end of life: the person decides in advance which treatments they want or refuse for the time when they can no longer decide for themselves.

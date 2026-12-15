@@ -1,7 +1,0 @@
-#: ValueSet.title
-msgid "AHD QuestionnaireResponse status value set"
-msgstr "AHD QuestionnaireResponse'i oleku väärtuste kogum"
-
-#: ValueSet.description
-msgid "Statuses of the PET: in-progress for a pre-filled PET, completed for a confirmed (signed) PET and entered-in-error for a cancelled PET."
-msgstr "PETi olekud: eeltäidetud PETil in-progress, kinnitatud (allkirjastatud) PETil completed ja tühistatud PETil entered-in-error."

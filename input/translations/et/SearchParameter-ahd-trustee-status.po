@@ -1,3 +1,0 @@
-#: SearchParameter.description
-msgid "Search for trusted persons (RelatedPerson) by the status of the latest version: requested | completed | rejected | cancelled. Several values are separated by a comma. The status is carried in the ahd-trustee-status extension and resolved by the PET search service, so expression is deliberately unset."
-msgstr "Usaldusisikute (RelatedPerson) otsing viimase versiooni oleku järgi: requested | completed | rejected | cancelled. Mitu väärtust eraldatakse komaga. Olek on laiendis ahd-trustee-status ja selle lahendab PETi otsinguteenus, seetõttu on expression teadlikult määramata."
