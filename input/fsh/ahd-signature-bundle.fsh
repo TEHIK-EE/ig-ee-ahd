@@ -70,3 +70,5 @@ Description: "Paper signing of a PET: a collection Bundle with the PET and its s
 
 * signature 0..0
 * issues 0..0
+
+* obeys ahd-provenance-entity-absent
