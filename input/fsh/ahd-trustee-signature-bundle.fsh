@@ -70,3 +70,5 @@ Description: "Paper confirmation of a trusted person: a collection Bundle with t
 
 * signature 0..0
 * issues 0..0
+
+* obeys ahd-provenance-entity-absent
