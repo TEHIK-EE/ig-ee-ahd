@@ -1,0 +1,7 @@
+#: StructureDefinition.title
+msgid "AHD witness (RelatedPerson)"
+msgstr "AHD tunnistaja (RelatedPerson)"
+
+#: StructureDefinition.element.RelatedPerson.extension:mpiIdentity/definition
+msgid "Reference to the witness as a person in MPI. It differs from RelatedPerson.patient, which refers to the patient the PET is made for."
+msgstr "Viide tunnistajale kui isikule MPI-s. See erineb väljast RelatedPerson.patient, mis viitab patsiendile, kelle PET see on."

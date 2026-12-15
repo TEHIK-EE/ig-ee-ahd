@@ -1,0 +1,3 @@
+#: StructureDefinition.title
+msgid "AHD response signature (Binary)"
+msgstr "AHD vastuse allkiri (Binary)"

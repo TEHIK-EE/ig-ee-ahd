@@ -1,0 +1,11 @@
+#: StructureDefinition.title
+msgid "Signature deadline"
+msgstr "Allkirjastamise tähtaeg"
+
+#: StructureDefinition.element.Extension/short
+msgid "Signature deadline"
+msgstr "Allkirjastamise tähtaeg"
+
+#: StructureDefinition.element.Extension/definition
+msgid "Signature deadline of a pre-filled PET: the date of the positive counselling decision plus the signing period set in the service configuration. The PET can be signed throughout the deadline date; an unsigned PET is deleted after it. The service computes the value for the read and search responses of a pre-filled (in-progress) PET when a signing period is configured and the conditions on the API page (Signature deadline) are met, and never stores it; a value sent in a request is removed. A digitally signed PET must not carry it (AHD-085)."
+msgstr "Eeltäidetud PETi allkirjastamise tähtaeg: positiivse nõustamise otsuse kuupäev pluss teenuse seadistuses määratud allkirjastamise periood. PETi saab allkirjastada kogu tähtpäeva jooksul; allkirjastamata PET kustutatakse pärast seda. Teenus arvutab väärtuse eeltäidetud (in-progress) PETi lugemise ja otsingu vastustes, kui allkirjastamise periood on seadistatud ja API lehel (Allkirjastamise tähtaeg) kirjeldatud tingimused on täidetud, ega salvesta seda kunagi; päringus saadetud väärtus eemaldatakse. Digitaalselt allkirjastatud PETis ei tohi seda olla (AHD-085)."

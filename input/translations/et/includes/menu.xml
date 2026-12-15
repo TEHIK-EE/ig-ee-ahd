@@ -1,0 +1,36 @@
+<ul xmlns="http://www.w3.org/1999/xhtml" class="nav navbar-nav">
+  <li>
+    <a href="index.html">Avaleht</a>
+  </li>
+  <li class="dropdown">
+    <a data-toggle="dropdown" href="index.html" class="dropdown-toggle">PET FHIR API
+      <b class="caret"></b>
+    </a>
+    <ul class="dropdown-menu">
+      <li>
+        <a href="api.html">Ülevaade</a>
+      </li>
+      <li>
+        <a href="api-resources.html">Ressursid ja interaktsioonid</a>
+      </li>
+      <li>
+        <a href="api-rules.html">Otsingud, keel ja allkirjastamine</a>
+      </li>
+      <li>
+        <a href="api-errors.html">Vead</a>
+      </li>
+      <li>
+        <a href="api-examples.html">Näited</a>
+      </li>
+      <li>
+        <a href="api-examples-pet.html">PETi näited</a>
+      </li>
+      <li>
+        <a href="api-examples-other.html">Muud näited</a>
+      </li>
+    </ul>
+  </li>
+  <li>
+    <a href="artifacts.html">Artefaktid</a>
+  </li>
+</ul>

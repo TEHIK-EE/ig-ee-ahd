@@ -1,0 +1,3 @@
+#: SearchParameter.description
+msgid "Search for trusted-person invitations (Task) and trusted persons (RelatedPerson) by PET (QuestionnaireResponse) id. The relation runs through the trusted person and is resolved by the PET search service, so expression is deliberately unset."
+msgstr "Usaldusisiku kutsete (Task) ja usaldusisikute (RelatedPerson) otsing PETi (QuestionnaireResponse) id järgi. Seos kulgeb usaldusisiku kaudu ja selle lahendab PETi otsinguteenus, seetõttu on expression teadlikult määramata."
