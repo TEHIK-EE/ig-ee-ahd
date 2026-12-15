@@ -1,4 +1,4 @@
-See leht seob kliendirakenduse kasutatavad otspunktid nende päringu- ja vastusenäidetega ning sisaldab näiteid, mis ei ole seotud ühe ressursiga. `GET /metadata` ja Integrity teenuse versioonide lugemise kohta näidet ei ole. Leht on osa [PET FHIR API](api.html) kirjeldusest.
+See leht seob kliendirakenduse kasutatavad otspunktid nende päringu- ja vastusenäidetega ning sisaldab näiteid, mis ei ole seotud ühe ressursiga. Leht on osa [PET FHIR API](api.html) kirjeldusest.
 
 <a id="endpoint-to-example-map"></a>
 ### Otspunktide ja näidete vastavus

@@ -1,10 +1,8 @@
-This page describes the public FHIR R5 contract of the PET (patient's end-of-life directive) service. The runtime `GET /ahd/fhir/metadata` response is authoritative for a deployed environment.
-
-The page describes version 0.1.7 of the service. An environment that still runs 0.1.6 does not yet have the refusal `AHD-092` (a hidden counselling decision), the `PractitionerRole/spd-{number}` form of the practitioner role references, or the questionnaire version check behind `AHD-014`. The refusal `AHD-093` (a deceased patient) and the health record check of `$validate` (`AHD-086`) come with a release after 1.0.0.
+This page describes the public FHIR R5 API of the PET (patient's end-of-life directive) service. In a deployed environment, the `GET /ahd/fhir/metadata` response is authoritative.
 
 ### Pages of the description
 
-- This page: base URL and headers, authorization, common rules and the contract synchronization.
+- This page: base URL and headers, authorization, common rules and the published conformance resources.
 - [Resources and interactions](api-resources.html): every supported resource and interaction with its rules.
 - [Searches, language and signing](api-rules.html): searches, language and code displays, contact details, paper and digital signing.
 - [Errors](api-errors.html): error responses, error codes and the request limit.
@@ -14,42 +12,42 @@ The page describes version 0.1.7 of the service. An environment that still runs 
 
 ### Base URL and headers
 
-The FHIR endpoint is available below the service context path:
+The FHIR endpoint is below the service context path:
 
 ```text
 https://{environment-host}/ahd/fhir
 ```
 
-Requests and responses use `application/fhir+json`. Bundle transaction and batch interactions are not supported (`405` `AHD-087`).
+Requests and responses use `application/fhir+json`. Bundle transactions and batches are not supported (`405` `AHD-087`).
 
-Calls are protected by the upTIS security layer and must carry the authorization and X-Road tracing headers required by the environment.
+Every call must carry the authorization and X-Road tracing headers that the environment requires.
 
 | Header | Use |
 | --- | --- |
-| `Authorization: Bearer {token}` | Access token of the upTIS authorization service. Required on every route except `GET /metadata`, `GET /OperationDefinition` and `GET /OperationDefinition/{id}`. A machine-to-machine (service) token is refused on all other routes, except the version reads of the Integrity service (see [Version reads](#version-reads)). An expired or unknown session is answered with HTTP 401; when the authorization service does not answer or fails, the answer is HTTP 500 `AHD-003`. |
-| `Accept-Language` | Language of displays and question texts: `et` (`et-EE`), `en` (`en-US`, `en-GB`) or `ru` (`ru-RU`); the first supported tag wins, Estonian otherwise. See [Language and code displays](api-rules.html#language-and-code-displays). |
+| `Authorization: Bearer {token}` | Access token of the upTIS authorization service. Required on every route except `GET /metadata`, `GET /OperationDefinition` and `GET /OperationDefinition/{id}`. A machine-to-machine token is refused on all other routes, except the version reads of the Integrity service (see [Version reads](#version-reads)). An expired or unknown session gets HTTP 401. If the authorization service fails, the answer is HTTP 500 `AHD-003`. |
+| `Accept-Language` | Language of displays and question texts: `et` (`et-EE`), `en` (`en-US`, `en-GB`) or `ru` (`ru-RU`). The first supported tag wins; the default is Estonian. See [Language and code displays](api-rules.html#language-and-code-displays). |
 | `Prefer: return=OperationOutcome` | On a read by id, returns the response warnings instead of the resource. See [Response warnings](api-rules.html#response-warnings). |
-| `Prefer: return=representation` | On create and update, returns the stored resource in the body; without it the body is empty. See [Create and update responses](#create-and-update-responses). |
+| `Prefer: return=representation` | On create and update, returns the stored resource. Without it the body is empty. See [Create and update responses](#create-and-update-responses). |
 
 #### Create and update responses
 
-`POST` and `PUT` return a body only when the request asks for one with `Prefer`:
+`POST` and `PUT` return a body only if the request asks for one with `Prefer`:
 
-- Without `Prefer` (or with `return=minimal`) the body is empty. The id and the version are in the headers: `Location` (create, HTTP 201) or `Content-Location` (update, HTTP 200) holds `{type}/{id}/_history/{version}`, and `ETag` holds the version as `W/"{version}"`; `Last-Modified` is sent too.
-- `Prefer: return=representation` returns the stored resource with its assigned `id` and `meta.versionId`.
+- Without `Prefer`, or with `return=minimal`, the body is empty. `Location` (create, HTTP 201) or `Content-Location` (update, HTTP 200) holds `{type}/{id}/_history/{version}`. `ETag` holds the version as `W/"{version}"`, and `Last-Modified` is also sent.
+- `Prefer: return=representation` returns the stored resource with its `id` and `meta.versionId`.
 - `Prefer: return=OperationOutcome` returns an OperationOutcome without issues.
 
-As on a read, `return` must be the only preference of the first `Prefer` header: with another preference after a comma (`return=representation, handling=strict`) the value is not recognized. The operations (`$complete`, `$confirm`, `$cancel`, `$reject`, `$validate`, `$pdf`) do not use `Prefer`; each answers HTTP 200 with the output described for it.
+`return` must be the only preference in the first `Prefer` header. If another preference follows after a comma (`return=representation, handling=strict`), the value is not recognised. The operations (`$complete`, `$confirm`, `$cancel`, `$reject`, `$validate`, `$pdf`) ignore `Prefer`; each returns HTTP 200 with its own output.
 
 ### Authorization
 
-Every interaction is authorized for the caller's role; a refusal is HTTP 403 `AHD-037`. The service then applies its own patient-scope and business rules to every call, so a resource visible to one caller is not automatically visible to another.
+Every interaction is authorized by the caller's role; a refusal is HTTP 403 `AHD-037`. The service then applies its patient-scope and business rules, so a resource visible to one caller is not necessarily visible to another.
 
-- **Patient**: the person themself, over the identities linked in MPI.
+- **Patient**: the person themself, including the identities linked in MPI.
 - **Representative**: a legal representative of the patient; read access only.
 - **Healthcare worker**: physician, dentist, nurse or midwife.
-- **Physician**: a healthcare worker with the physician qualification. Interactions marked *physician* refuse every other healthcare worker, a dentist included.
-- **Trusted person** and **invitation recipient**: authenticate in the patient role; the service decides from its own trusted-person data whether the caller is the trusted person or the invited person of another patient.
+- **Physician**: a healthcare worker with the physician qualification. Interactions marked *physician* refuse every other healthcare worker, including a dentist.
+- **Trusted person** and **invitation recipient**: authenticate in the patient role. The service decides from its own data whether the caller is another patient's trusted person or invited person.
 
 | Interaction | Patient | Representative | Healthcare worker | Trusted person, invitation recipient |
 | --- | --- | --- | --- | --- |
@@ -73,35 +71,35 @@ Every interaction is authorized for the caller's role; a refusal is HTTP 403 `AH
 | `GET /Provenance` | yes | yes | yes | their own trusted-person signature; the signature of their patient's confirmed PET |
 | `GET /metadata`, `GET /OperationDefinition`, `GET /OperationDefinition/{id}` | no token required | | | |
 
-"Yes" in the patient and representative columns means the data of the patient themself or of the represented patient; a request body cannot grant access to another patient (`AHD-037`). Operations other than `$pdf` are not available with `GET` (`405` `AHD-087`).
+"Yes" for the patient and the representative means the data of the patient themself or of the represented patient. A request body cannot grant access to another patient (`AHD-037`). Operations other than `$pdf` are not available with `GET` (`405` `AHD-087`).
 
-A route or interaction that is not in the table, for example a read by id that the API does not offer, the history of a Patient, an operation with `GET`, a write on a resource that has none, an unknown resource type or a Bundle `POST /`, is answered with HTTP 405 `AHD-087` (`issue.code` `not-supported`) whatever the caller's permissions. Such a request is not processed and is not logged. The history of a QuestionnaireResponse is not offered either, but its paths fall under the read permission of the resource: a caller without it gets `403` `AHD-037`, a caller with it a not-supported answer without the `AHD-087` code. The history of a RelatedPerson (`GET /RelatedPerson/{id}/_history`) gets `405` `AHD-087`. Through the FIS gateway such a request does not reach the service: FIS answers an interaction that the service's CapabilityStatement does not list with HTTP 406 `FEST_020` itself. Without a token the answer is HTTP 401; a machine-to-machine token gets `403` `AHD-037` on every route but the public ones and the version reads of the Integrity service.
+A route or interaction that is not in the table gets HTTP 405 `AHD-087` (`issue.code` `not-supported`), whatever the caller's permissions. Examples are a read by id that the API does not offer, the history of a Patient, an operation with `GET`, an unknown resource type and a Bundle `POST /`. Through the FIS gateway such a request does not reach the service: FIS itself answers HTTP 406 `FEST_020` for an interaction that the CapabilityStatement does not list.
 
 #### Version reads
 
-`GET /QuestionnaireResponse/{id}/_history/{versionId}` is offered to the users in the table above. The version reads `GET /Task/{id}/_history/{versionId}`, `GET /RelatedPerson/{id}/_history/{versionId}` (trusted person) and `GET /Observation/{id}/_history/{versionId}` are offered only to the Integrity service, which validates the registered versions; every other caller, a user with any permissions included, gets `405` `AHD-087`. The Integrity service also reads PET versions. Its session must carry only the service role and the Integrity permission: a service session without the permission gets `405` `AHD-087`, a session that carries the service role together with another role `403` `AHD-037`. The Integrity service gets the version as it was stored, without translations, warnings or the signature deadline and without a patient-scope check; a trusted-person version carries no MPI identifiers, name, contacts or relationship display. An unknown version gives the not-found code of the resource (`AHD-010`, `AHD-070`, `AHD-034`, `AHD-047`). `GET /Task/{id}` and `GET /Observation/{id}` are not offered (`405` `AHD-087`), although the CapabilityStatement declares `read` for these types.
+`GET /QuestionnaireResponse/{id}/_history/{versionId}` is available to the users in the table above. The version reads of Task, RelatedPerson (trusted person) and Observation (`GET /{type}/{id}/_history/{versionId}`) are available only to the Integrity service, which validates the registered versions. Every other caller gets `405` `AHD-087`. The Integrity service also reads PET versions. Its session must carry only the service role and the Integrity permission. A service session without the permission gets `405` `AHD-087`. A session with the service role and another role gets `403` `AHD-037`. The Integrity service gets the version as stored: without translations, warnings, the signature deadline or a patient-scope check. A trusted-person version has no MPI identifiers, name, contacts or relationship display. An unknown version gets the not-found code of the resource (`AHD-010`, `AHD-070`, `AHD-034`, `AHD-047`). `GET /Task/{id}` and `GET /Observation/{id}` are not offered (`405` `AHD-087`), although the CapabilityStatement declares `read` for them.
 
 ### Common rules
 
-- Read, search, create, update, delete and operations are authorized independently. A resource visible to one caller is not automatically visible to another.
-- Query parameter names and values must be correctly percent-encoded UTF-8; a literal `%` is sent as `%25`. A query string that cannot be decoded (`%` not followed by two hexadecimal digits, or bytes that are not UTF-8) is rejected on every endpoint with `400` `AHD-035` naming the parameter, after the authorization; such a parameter is never ignored.
-- Patient references are resolved against the caller's session and MPI identities, linked identities included. A request body cannot grant access to another patient (`AHD-037`).
-- A healthcare worker session with a patient context (the patient opened in the session) reads, searches, deletes and cancels only that patient's PET, counselling decisions, invitations, trusted persons, witness and signature data, over the persons linked to the patient in MPI; another patient's data answers `403` `AHD-037`, as on the writes, except `RelatedPerson/$confirm`, which answers `AHD-071`. A healthcare worker session without a patient context is not compared.
-- The person type, age and legal capacity of the PET patient, the witness and the invitation recipient are read from the person's primary MPI record. When the person has linked identities and MPI names no unique primary record, the request fails with `AHD-003` and nothing is stored. An empty legal-status answer counts as full legal capacity.
-- A healthcare worker author is stored and returned with the version of the PractitionerRole: `QuestionnaireResponse.author`, `Observation.performer` and `Task.requester` come back as `PractitionerRole/{id}/_history/{version}`, also when the request sent no version. A version named in the request is stored unchanged; otherwise the role's current SPD version is stored. A stored reference without a version is returned as stored. This applies to POST and PUT `QuestionnaireResponse`, `$complete`, `$validate`, POST `Observation` and POST `Task`:
-  - a `_history` part that is not an integer, or a version outside 1–32767, is rejected with `AHD-035`;
+- Read, search, create, update, delete and operations are authorized separately.
+- Query parameter names and values must be percent-encoded UTF-8; send a literal `%` as `%25`. If the query string cannot be decoded, the request gets `400` `AHD-035` naming the parameter. This is checked after the authorization, on every endpoint.
+- Patient references are resolved against the caller's session and the MPI identities, including linked identities.
+- A healthcare worker session with a patient context reads, searches, deletes and cancels only that patient's data, including the persons linked to the patient in MPI. This covers the PET, counselling decisions, invitations, trusted persons, witness and signature data. Another patient's data gets `403` `AHD-037`, except `RelatedPerson/$confirm`, which gets `AHD-071`. Without a patient context, no comparison is made.
+- The person type, age and legal capacity of the PET patient, the witness and the invitation recipient come from the person's primary MPI record. If the person has linked identities and MPI names no unique primary record, the request gets `AHD-003` and nothing is stored. An empty legal-status answer counts as full legal capacity.
+- A healthcare worker author is stored and returned with the PractitionerRole version: `QuestionnaireResponse.author`, `Observation.performer` and `Task.requester` are returned as `PractitionerRole/{id}/_history/{version}`. A version given in the request is stored unchanged; otherwise the role's current SPD version is stored. This applies to POST and PUT `QuestionnaireResponse`, `$complete`, `$validate`, POST `Observation` and POST `Task`:
+  - a `_history` part that is not an integer, or a version outside 1–32767, gets `AHD-035`;
   - a patient reference must not have a `_history` part (`AHD-035`);
-  - when SPD returns no numeric version for the role, the request fails with `AHD-003`.
-- Confirmation and cancellation create new versions; signed versions are never rewritten.
-- Successful create returns HTTP 201 with `Location`; update and read return HTTP 200. Create and update return the stored resource only with `Prefer: return=representation`, see [Create and update responses](#create-and-update-responses). Conditional create is not supported: `POST /QuestionnaireResponse`, `POST /Observation` and `POST /Task` with an `If-None-Exist` header are rejected with `AHD-007`. Successful delete returns HTTP 204 without a body; successful `$cancel` returns HTTP 200 without a body.
-- When the patient named in the request cannot be resolved to an Estonian or foreign personal code in MPI, the request fails with `AHD-083`.
-- A `string` or `text` answer must not be longer than the questionnaire item's `maxLength` (`AHD-084`), on create, update, `$complete`, `$validate` and `$pdf` with `questionnaireResponse`. Every character counts, spaces and line breaks included; an item without `maxLength` has no upper limit. The minimum length (`AHD-032`, the `minLength` extension) counts letters only and is checked on `$complete` and `$validate`.
-- Question-level PET errors (`AHD-032`, `AHD-048` to `AHD-054`, `AHD-082`, `AHD-084`) carry `issue.expression` with the FHIRPath of the question, for example `QuestionnaireResponse.repeat(item | answer.item).where(linkId='pet-indication')`. A single quote or backslash in a `linkId` is escaped with a backslash. For a missing mandatory answer (`AHD-054`) the item is not in the response, so the client uses the `linkId` in the path.
-- A question nested under an answer whose `enableWhen` refers to the parent question is evaluated against that answer only, so a free-text "other" answer belongs to the "other" choice alone: under another answer it gives `AHD-053`, and the "other" choice without it gives `AHD-054` on confirmation and `$validate` when the nested question is mandatory.
+  - if SPD returns no numeric version for the role, the request gets `AHD-003`.
+- Confirmation and cancellation create new versions. Signed versions are never rewritten.
+- A successful create returns HTTP 201 with `Location`; update and read return HTTP 200. See [Create and update responses](#create-and-update-responses). Conditional create is not supported: an `If-None-Exist` header on `POST /QuestionnaireResponse`, `POST /Observation` or `POST /Task` gets `AHD-007`. A successful delete returns HTTP 204, and a successful `$cancel` HTTP 200, both without a body.
+- If MPI cannot resolve the patient of the request to an Estonian or foreign personal code, the request gets `AHD-083`.
+- A `string` or `text` answer must not be longer than the item's `maxLength` (`AHD-084`). This is checked on create, update, `$complete`, `$validate` and `$pdf` with `questionnaireResponse`. Every character counts, including spaces and line breaks. An item without `maxLength` has no upper limit. The minimum length (`AHD-032`, the `minLength` extension) counts letters only and is checked on `$complete` and `$validate`.
+- Question-level PET errors (`AHD-032`, `AHD-048` to `AHD-054`, `AHD-082`, `AHD-084`) carry the FHIRPath of the question in `issue.expression`, for example `QuestionnaireResponse.repeat(item | answer.item).where(linkId='pet-indication')`. A single quote or backslash in a `linkId` is escaped with a backslash. For a missing mandatory answer (`AHD-054`), the item is not in the request, so use the `linkId` in the path.
+- A question nested under an answer, whose `enableWhen` refers to the parent question, is evaluated against that answer only. A free-text "other" answer therefore belongs to the "other" choice: under another answer it gets `AHD-053`. If the nested question is mandatory, the "other" choice without it gets `AHD-054` on confirmation and on `$validate`.
 
 ### Contract synchronization
 
-The PET service and this implementation guide publish the same profiles, extensions and canonical definitions. Resources:
+The PET service and this guide publish the same profiles, extensions and canonical definitions:
 
 - PET: [AHD content](StructureDefinition-ahd-content.html), with the extensions [`ahd-signed-digitally`](StructureDefinition-ahd-signed-digitally.html), [`ahd-signature-deadline`](StructureDefinition-ahd-signature-deadline.html) and [`ahd-witness-reference`](StructureDefinition-ahd-witness-reference.html)
 - Counselling decision: [AHD counselling result](StructureDefinition-ahd-counseling-result.html)
@@ -125,6 +123,4 @@ Operations and custom search parameters:
 - [Search by PET id](SearchParameter-ahd-questionnaire-response-id.html)
 - [Trusted persons by status](SearchParameter-ahd-trustee-status.html)
 
-The service serves the same eight operation definitions through [`GET /OperationDefinition`](api-resources.html#operationdefinition-operation-contracts).
-
-Any change to the service `CapabilityStatement`, these conformance resources, endpoint rules or examples must be reflected in these pages and republished in the IG.
+The service also serves the eight operation definitions through [`GET /OperationDefinition`](api-resources.html#operationdefinition-operation-contracts).

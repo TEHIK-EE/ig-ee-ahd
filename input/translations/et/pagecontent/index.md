@@ -2,6 +2,8 @@
 
 See rakendusjuhend kirjeldab patsiendi elulõpu tahteavalduse (PET) teenust, mida haldab Tervise ja Heaolu Infosüsteemide Keskus (TEHIK). Juhend on inglise ja eesti keeles; Eesti väärtuste kogumite ja koodisüsteemide nimed ja kuvatekstid ning näidete vastused on eesti keeles.
 
+Juhend kirjeldab PET teenuse versiooni 1.0.0.
+
 ### Sissejuhatus
 
 PET on patsiendi eelnevalt antud tahteavaldus elulõpu kohta: inimene otsustab ette, milliseid ravivõtteid ta soovib või millest keeldub ajaks, mil ta ise enam otsustada ei saa.
