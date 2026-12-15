@@ -1,3 +1,0 @@
-#: SearchParameter.description
-msgid "Custom parameter (UC-AHD-054): last=true returns only the chronologically latest valid counselling decision for the patient and linked persons."
-msgstr "Kohandatud parameeter (UC-AHD-054): last=true korral tagastatakse ainult patsiendi ja temaga seotud isikute ajaliselt viimane kehtiv nõustamise otsus."

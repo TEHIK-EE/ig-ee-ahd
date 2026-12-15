@@ -1,7 +1,0 @@
-#: StructureDefinition.title
-msgid "AHD data bundle (Bundle)"
-msgstr "AHD andmekogum (Bundle)"
-
-#: StructureDefinition.element.Bundle.entry:QRContent.fullUrl/comment
-msgid "A temporary id such as urn:uuid:..., to which Provenance.target refers."
-msgstr "Ajutine id, näiteks urn:uuid:..., millele Provenance.target viitab."

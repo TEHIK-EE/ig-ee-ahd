@@ -1,3 +1,0 @@
-#: StructureDefinition.title
-msgid "AHD patient with limited data"
-msgstr "AHD piiratud andmetega patsient"
