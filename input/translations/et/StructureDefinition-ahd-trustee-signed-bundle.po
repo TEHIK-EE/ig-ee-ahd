@@ -1,0 +1,7 @@
+#: StructureDefinition.title
+msgid "AHD trustee's data bundle (Bundle)"
+msgstr "AHD usaldusisiku andmekogum (Bundle)"
+
+#: StructureDefinition.element.Bundle.entry:trustee.fullUrl/comment
+msgid "A temporary id such as urn:uuid:..., to which Provenance.target and Provenance.agent.who refer. Without it the signature does not match the trusted person (AHD-020). The service assigns the id of the stored trusted person."
+msgstr "Ajutine id, näiteks urn:uuid:..., millele Provenance.target ja Provenance.agent.who viitavad. Ilma selleta ei vasta allkiri usaldusisikule (AHD-020). Salvestatud usaldusisiku id määrab teenus."

@@ -1,0 +1,7 @@
+#: ValueSet.title
+msgid "AHD language value set"
+msgstr "AHD keelte väärtuste kogum"
+
+#: ValueSet.description
+msgid "Languages of the PET: Estonian, English and Russian."
+msgstr "PETi keeled: eesti, inglise ja vene keel."

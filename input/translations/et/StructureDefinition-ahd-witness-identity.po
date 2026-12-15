@@ -1,0 +1,11 @@
+#: StructureDefinition.title
+msgid "AHD witness identity in MPI"
+msgstr "AHD tunnistaja identiteet MPI-s"
+
+#: StructureDefinition.element.Extension/short
+msgid "AHD witness identity in MPI"
+msgstr "AHD tunnistaja identiteet MPI-s"
+
+#: StructureDefinition.element.Extension/definition
+msgid "Reference to the witness's own MPI Patient, from which the witness's name and identity are resolved."
+msgstr "Viide tunnistaja enda MPI Patient'ile, mille järgi lahendatakse tunnistaja nimi ja identiteet."

@@ -1,0 +1,3 @@
+#: StructureDefinition.title
+msgid "AHD trustee's signature (Binary)"
+msgstr "AHD usaldusisiku allkiri (Binary)"

@@ -1,0 +1,11 @@
+#: StructureDefinition.title
+msgid "AHD trustee request (Task)"
+msgstr "AHD usaldusisiku taotlus (Task)"
+
+#: StructureDefinition.element.Task.focus/comment
+msgid "On creation the Estonian personal code of the invited person (focus.identifier); the service creates the trusted-person record and returns it as RelatedPerson/{id}."
+msgstr "Loomisel kutsutu Eesti isikukood (focus.identifier); teenus loob usaldusisiku kirje ja tagastab selle kujul RelatedPerson/{id}."
+
+#: StructureDefinition.element.Task.requestedPerformer/comment
+msgid "As focus: the personal code of the invited person on creation (requestedPerformer.reference.identifier), the trusted-person record in responses."
+msgstr "Nagu focus: loomisel kutsutu isikukood (requestedPerformer.reference.identifier), vastustes usaldusisiku kirje."

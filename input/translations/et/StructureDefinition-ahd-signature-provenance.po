@@ -1,0 +1,27 @@
+#: StructureDefinition.title
+msgid "AHD signature data (Provenance)"
+msgstr "AHD allkirja andmed (Provenance)"
+
+#: StructureDefinition.element.Provenance.target/comment
+msgid "In the paper-signing Bundle: the fullUrl of the PET entry; with QuestionnaireResponse/{id}/$complete also QuestionnaireResponse/{id} of the stored PET (AHD-020). In responses: the signed PET version."
+msgstr "Paberil allkirjastamise Bundle'is: PETi kirje fullUrl; päringus QuestionnaireResponse/{id}/$complete ka salvestatud PETi QuestionnaireResponse/{id} (AHD-020). Vastustes: allkirjastatud PETi versioon."
+
+#: StructureDefinition.element.Provenance.occurred[x]/comment
+msgid "For a paper signature the healthcare worker sends the signing time with a time zone; for a digital signature the service takes the time from the signature. The time must not be earlier than the positive counselling decision (AHD-040)."
+msgstr "Paberil allkirjastamisel saadab tervishoiutöötaja allkirjastamise aja koos ajavööndiga; digitaalsel allkirjastamisel võtab teenus aja allkirjast. Aeg ei tohi olla positiivsest nõustamise otsusest varasem (AHD-040)."
+
+#: StructureDefinition.element.Provenance.agent.role/comment
+msgid "datasubject when the patient signs, legal when the witness signs on behalf of the patient."
+msgstr "datasubject, kui allkirjastab patsient, ja legal, kui tunnistaja allkirjastab patsiendi eest."
+
+#: StructureDefinition.element.Provenance.agent.who/comment
+msgid "The patient of the PET, or the witness named on the PET, in the same form as in the ahd-witness-reference extension or as the same MPI person (AHD-060)."
+msgstr "PETi patsient või PETis nimetatud tunnistaja samal kujul nagu laiendis ahd-witness-reference või sama MPI isikuna (AHD-060)."
+
+#: StructureDefinition.element.Provenance.agent.onBehalfOf/comment
+msgid "Required when the witness signs: the patient of the PET (AHD-061). Absent when the patient signs."
+msgstr "Nõutud, kui allkirjastab tunnistaja: PETi patsient (AHD-061). Puudub, kui allkirjastab patsient."
+
+#: StructureDefinition.element.Provenance.entity/comment
+msgid "Set by the service on digital signing: the stored ASiC-E container. A paper signature has no entity."
+msgstr "Teenus määrab selle digitaalsel allkirjastamisel: salvestatud ASiC-E konteiner. Paberallkirjal entity puudub."

@@ -1,0 +1,7 @@
+#: ValueSet.title
+msgid "AHD trustee request status value set"
+msgstr "AHD usaldusisiku taotluse oleku väärtuste kogum"
+
+#: ValueSet.description
+msgid "Statuses of the trusted-person invitation: requested (sent, not yet answered), completed (accepted by the invited person) and rejected (rejected by the invited person)."
+msgstr "Usaldusisiku kutse olekud: requested (saadetud, vastust veel ei ole), completed (kutsutu võttis vastu) ja rejected (kutsutu keeldus)."

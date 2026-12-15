@@ -1,0 +1,11 @@
+#: StructureDefinition.title
+msgid "Digitally signed (Boolean)"
+msgstr "Digitaalselt allkirjastatud (Boolean)"
+
+#: StructureDefinition.element.Extension/short
+msgid "Digitally signed (Boolean)"
+msgstr "Digitaalselt allkirjastatud (Boolean)"
+
+#: StructureDefinition.element.Extension/definition
+msgid "Signing method of the PET: true when the patient signs digitally (ASiC-E container), false when the PET is signed on paper by the patient or a witness and confirmed by a physician. Required on confirmation and validation (AHD-030): a patient author signs digitally (AHD-039), a healthcare worker author on paper (AHD-031). A $pdf printout for signing must ask for the same method (forSigning DIGITAL on false: AHD-039, PAPER on true: AHD-031)."
+msgstr "PETi allkirjastamise viis: true, kui patsient allkirjastab digitaalselt (ASiC-E konteiner), ja false, kui PETi allkirjastab paberil patsient või tunnistaja ja kinnitab arst. Nõutud kinnitamisel ja valideerimisel (AHD-030): autorist patsient allkirjastab digitaalselt (AHD-039), autorist tervishoiutöötaja paberil (AHD-031). $pdf väljatrükk allkirjastamiseks peab küsima sama viisi (forSigning DIGITAL väärtuse false korral: AHD-039, PAPER väärtuse true korral: AHD-031)."

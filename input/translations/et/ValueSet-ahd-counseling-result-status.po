@@ -1,0 +1,7 @@
+#: ValueSet.title
+msgid "AHD consultation status value set"
+msgstr "AHD nõustamise oleku väärtuste kogum"
+
+#: ValueSet.description
+msgid "Statuses of the counselling decision: final for a registered decision and entered-in-error for a cancelled one."
+msgstr "Nõustamise otsuse olekud: registreeritud otsusel final ja tühistatud otsusel entered-in-error."

@@ -1,0 +1,15 @@
+#: OperationDefinition.title
+msgid "Trusted person invitation rejection ($reject)"
+msgstr "Usaldusisiku kutsest keeldumine ($reject)"
+
+#: OperationDefinition.description
+msgid "UC-AHD-060 alternative flow 2.2.1: the invitation recipient rejects the trusted person invitation. The operation accepts no input parameters: any parameter is rejected with AHD-007, an empty Parameters resource is accepted."
+msgstr "UC-AHD-060 alternatiivne voog 2.2.1: kutse saaja keeldub usaldusisiku kutsest. Operatsioonil ei ole sisendparameetreid: igale parameetrile vastatakse veaga AHD-007, tühi Parameters-ressurss aktsepteeritakse."
+
+#: OperationDefinition.parameter.documentation
+msgid "Reference to the rejected invitation version."
+msgstr "Viide tagasi lükatud kutse versioonile."
+
+#: OperationDefinition.parameter.documentation
+msgid "Reference to the rejected trusted person version."
+msgstr "Viide tagasi lükatud usaldusisiku versioonile."

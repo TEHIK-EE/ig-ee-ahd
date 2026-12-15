@@ -5,7 +5,7 @@
 # ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
 id: ee.fhir.ahd
 canonical: https://fhir.ee/ahd
-name: AHD-IG
+name: AHD_IG
 title: Advance Healthcare Directive (PET, patsiendi elulõpu tahteavaldus)
 description: Implementation guide for Advance Healthcare Directive in Estonia 
 status: draft # draft | active | retired | unknown
@@ -96,6 +96,15 @@ parameters:
   no-narrative:
     - QuestionnaireResponse/ahd-questionnaire-response-example
     - QuestionnaireResponse/ahd-questionnaire-response-prefilled-example
+  # The guide is published in English (default) and Estonian. Estonian pages, menu
+  # and resource texts are in input/translations/et
+  i18n-default-lang: en
+  i18n-lang:
+    - et
+  translation-sources:
+    - input/translations/et
+  # The base template has no Estonian flag image; the language menu shows the language names only
+  excludeflags: Y
 #
 # ╭────────────────────────────────────────────menu.xml────────────────────────────────────────────╮
 # │ The menu property will be used to generate the input/menu.xml file. The menu is represented    │
