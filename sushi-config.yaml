@@ -26,7 +26,7 @@ publisher:
 #
 dependencies:
   ee.fhir.mpi: 1.5.0
-  ee.fhir.base: 1.3.0
+  ee.fhir.base: 2.0.0
   ee.fhir.spd:
     id: eespd
     version: current
