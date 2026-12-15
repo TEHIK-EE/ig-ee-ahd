@@ -9,7 +9,7 @@ Description: "A valid trusted person as a read returns it: linked to the patient
 * extension[questionnaireResponse].valueReference = Reference(AHDQuestionnaireResponseExample)
 * extension[status].valueCode = #completed
 * patient = Reference(AHDPatientExample)
-* relationship.coding[0].system = "http://terminology.hl7.org/CodeSystem/v3-RoleClass"
+* relationship.coding[0].system = "https://fhir.ee/CodeSystem/olemi-seos"
 * relationship.coding[0].code = #CON
 * identifier[0].system = "https://fhir.ee/sid/pid/est/ni"
 * identifier[0].value = "47505020022"
@@ -46,7 +46,7 @@ Usage: #inline
 * extension[questionnaireResponse].valueReference = Reference(QuestionnaireResponse/ahd-questionnaire-response-example)
 * extension[status].valueCode = #completed
 * patient = Reference(Patient/200)
-* relationship.coding[0].system = "http://terminology.hl7.org/CodeSystem/v3-RoleClass"
+* relationship.coding[0].system = "https://fhir.ee/CodeSystem/olemi-seos"
 * relationship.coding[0].code = #CON
 * identifier[0].system = "https://fhir.ee/sid/pid/est/ni"
 * identifier[0].value = "47505020022"
