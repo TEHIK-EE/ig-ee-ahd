@@ -64,7 +64,7 @@ Description: "Example healthcare provider where the counselling takes place. The
 * id = "spd-organization-example"
 * active = true
 * name = "Kesklinna Perearstikeskus"
-* type.coding.system = "https://fhir.ee/CodeSystem/organisatsiooni-tyyp"
+* type.coding.system = "http://terminology.hl7.org/CodeSystem/organization-type"
 * type.coding.code = #prov
 * type.coding.display = "TTO"
 * identifier[0].system = "https://fhir.ee/sid/org/est/br"
